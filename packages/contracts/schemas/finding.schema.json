@@ -1,0 +1,321 @@
+{
+  "$id": "urn:reproatlas:schema:v1:finding.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actorId": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "artifactType": {
+      "const": "finding",
+      "type": "string"
+    },
+    "confidence": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "edgeIds": {
+      "items": {
+        "pattern": "^edge_[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "evidence": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "artifactType": {
+            "const": "evidence-reference",
+            "type": "string"
+          },
+          "byteLength": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "mediaType": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "redacted": {
+            "const": true,
+            "type": "boolean"
+          },
+          "schemaVersion": {
+            "const": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "artifactType",
+          "digest",
+          "mediaType",
+          "byteLength",
+          "redacted"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "findingId": {
+      "pattern": "^finding-occ_[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "findingSignature": {
+      "pattern": "^finding_[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "firstSeenBaselineId": {
+      "anyOf": [
+        {
+          "pattern": "^baseline_[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "flowOccurrenceId": {
+      "anyOf": [
+        {
+          "pattern": "^flow-occ_[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "gating": {
+      "type": "boolean"
+    },
+    "lastSeenBaselineId": {
+      "anyOf": [
+        {
+          "pattern": "^baseline_[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "message": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "oracle": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "redaction": {
+      "additionalProperties": false,
+      "properties": {
+        "receipts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "artifactType": {
+                "const": "evidence-reference",
+                "type": "string"
+              },
+              "byteLength": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "digest": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "mediaType": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "redacted": {
+                "const": true,
+                "type": "boolean"
+              },
+              "schemaVersion": {
+                "const": 1,
+                "type": "number"
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "artifactType",
+              "digest",
+              "mediaType",
+              "byteLength",
+              "redacted"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "applied",
+            "suppressed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "receipts"
+      ],
+      "type": "object"
+    },
+    "replay": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reason": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "recipe": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "edgeIds": {
+                  "items": {
+                    "pattern": "^edge_[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "inputSetIds": {
+                  "items": {
+                    "pattern": "^input_[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "runId": {
+                  "pattern": "^run_[0-9a-f]{64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "runId",
+                "edgeIds",
+                "inputSetIds"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "verified",
+            "failed",
+            "flaky",
+            "not-applicable"
+          ],
+          "type": "string"
+        },
+        "successfulAttempts": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status",
+        "attempts",
+        "successfulAttempts",
+        "recipe"
+      ],
+      "type": "object"
+    },
+    "route": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schemaVersion": {
+      "const": 1,
+      "type": "number"
+    },
+    "severity": {
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "artifactType",
+    "findingId",
+    "findingSignature",
+    "oracle",
+    "severity",
+    "confidence",
+    "gating",
+    "message",
+    "route",
+    "actorId",
+    "flowOccurrenceId",
+    "edgeIds",
+    "evidence",
+    "replay",
+    "redaction",
+    "firstSeenBaselineId",
+    "lastSeenBaselineId"
+  ],
+  "type": "object"
+}

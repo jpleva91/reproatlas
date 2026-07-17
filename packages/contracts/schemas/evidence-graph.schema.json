@@ -1,0 +1,484 @@
+{
+  "$id": "urn:reproatlas:schema:v1:evidence-graph.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifactType": {
+      "const": "evidence-graph",
+      "type": "string"
+    },
+    "edges": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "additionalProperties": false,
+            "properties": {
+              "accessibleName": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "actionId": {
+                "pattern": "^action_[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "inputSetId": {
+                "anyOf": [
+                  {
+                    "pattern": "^input_[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "navigate",
+                  "click",
+                  "fill-submit",
+                  "toggle",
+                  "actor-switch",
+                  "job-advance",
+                  "effect-inject",
+                  "transcript-navigation"
+                ],
+                "type": "string"
+              },
+              "target": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "actionId",
+              "kind",
+              "target",
+              "accessibleName",
+              "inputSetId"
+            ],
+            "type": "object"
+          },
+          "edgeId": {
+            "pattern": "^edge_[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "artifactType": {
+                  "const": "evidence-reference",
+                  "type": "string"
+                },
+                "byteLength": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "digest": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "mediaType": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "redacted": {
+                  "const": true,
+                  "type": "boolean"
+                },
+                "schemaVersion": {
+                  "const": 1,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "schemaVersion",
+                "artifactType",
+                "digest",
+                "mediaType",
+                "byteLength",
+                "redacted"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "findingIds": {
+            "items": {
+              "pattern": "^finding-occ_[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mutationSignatures": {
+            "items": {
+              "pattern": "^mutation_[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "settle": {
+            "additionalProperties": false,
+            "properties": {
+              "durationMs": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "timedOut": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "durationMs",
+              "timedOut"
+            ],
+            "type": "object"
+          },
+          "sourceStateId": {
+            "pattern": "^state_[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "targetStateId": {
+            "anyOf": [
+              {
+                "pattern": "^state_[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "edgeId",
+          "sourceStateId",
+          "targetStateId",
+          "action",
+          "mutationSignatures",
+          "settle",
+          "evidence",
+          "findingIds"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "nodes": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "dimensions": {
+            "additionalProperties": false,
+            "properties": {
+              "actorId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "browserProject": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "featureFlags": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "tenantId": {
+                "anyOf": [
+                  {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "viewport": {
+                "additionalProperties": false,
+                "properties": {
+                  "height": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "type": "integer"
+                  },
+                  "width": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "width",
+                  "height"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "actorId",
+              "tenantId",
+              "featureFlags",
+              "browserProject",
+              "viewport"
+            ],
+            "type": "object"
+          },
+          "domDigest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "environmentDigest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "artifactType": {
+                  "const": "evidence-reference",
+                  "type": "string"
+                },
+                "byteLength": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "digest": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "mediaType": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "redacted": {
+                  "const": true,
+                  "type": "boolean"
+                },
+                "schemaVersion": {
+                  "const": 1,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "schemaVersion",
+                "artifactType",
+                "digest",
+                "mediaType",
+                "byteLength",
+                "redacted"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "stateId": {
+            "pattern": "^state_[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stateId",
+          "url",
+          "domDigest",
+          "environmentDigest",
+          "dimensions",
+          "evidence"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "normalizationVersion": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "residualCandidates": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "additionalProperties": false,
+            "properties": {
+              "accessibleName": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "actionId": {
+                "pattern": "^action_[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "inputSetId": {
+                "anyOf": [
+                  {
+                    "pattern": "^input_[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "navigate",
+                  "click",
+                  "fill-submit",
+                  "toggle",
+                  "actor-switch",
+                  "job-advance",
+                  "effect-inject",
+                  "transcript-navigation"
+                ],
+                "type": "string"
+              },
+              "target": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "actionId",
+              "kind",
+              "target",
+              "accessibleName",
+              "inputSetId"
+            ],
+            "type": "object"
+          },
+          "detail": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "artifactType": {
+                  "const": "evidence-reference",
+                  "type": "string"
+                },
+                "byteLength": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "digest": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "mediaType": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "redacted": {
+                  "const": true,
+                  "type": "boolean"
+                },
+                "schemaVersion": {
+                  "const": 1,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "schemaVersion",
+                "artifactType",
+                "digest",
+                "mediaType",
+                "byteLength",
+                "redacted"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "cap-reached",
+              "blocked",
+              "excluded",
+              "unprovisionable-actor",
+              "unsupported",
+              "nondeterministic",
+              "infrastructure-error"
+            ],
+            "type": "string"
+          },
+          "residualId": {
+            "pattern": "^residual_[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "stateId": {
+            "pattern": "^state_[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "residualId",
+          "stateId",
+          "action",
+          "reason",
+          "detail",
+          "evidence"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "runId": {
+      "pattern": "^run_[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1,
+      "type": "number"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "artifactType",
+    "runId",
+    "normalizationVersion",
+    "nodes",
+    "edges",
+    "residualCandidates"
+  ],
+  "type": "object"
+}

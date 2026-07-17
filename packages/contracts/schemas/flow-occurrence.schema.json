@@ -1,0 +1,44 @@
+{
+  "$id": "urn:reproatlas:schema:v1:flow-occurrence.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifactType": {
+      "const": "flow-occurrence",
+      "type": "string"
+    },
+    "edgeIds": {
+      "items": {
+        "pattern": "^edge_[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "flowOccurrenceId": {
+      "pattern": "^flow-occ_[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "flowSignature": {
+      "pattern": "^flow_[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "runId": {
+      "pattern": "^run_[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1,
+      "type": "number"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "artifactType",
+    "flowOccurrenceId",
+    "flowSignature",
+    "runId",
+    "edgeIds"
+  ],
+  "type": "object"
+}

@@ -3,17 +3,30 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "files": ["dist"],
+  "files": ["dist", "schemas"],
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./schemas/checkpoint-manifest.schema.json": "./schemas/checkpoint-manifest.schema.json",
+    "./schemas/evidence-graph.schema.json": "./schemas/evidence-graph.schema.json",
+    "./schemas/evidence-reference.schema.json": "./schemas/evidence-reference.schema.json",
+    "./schemas/finding.schema.json": "./schemas/finding.schema.json",
+    "./schemas/flow-occurrence.schema.json": "./schemas/flow-occurrence.schema.json",
+    "./schemas/flow-signature.schema.json": "./schemas/flow-signature.schema.json",
+    "./schemas/run-manifest.schema.json": "./schemas/run-manifest.schema.json",
+    "./schemas/surface-ir.schema.json": "./schemas/surface-ir.schema.json",
     "./package.json": "./package.json"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "check:schemas": "tsx scripts/generate-schemas.ts --check",
+    "generate:schemas": "tsx scripts/generate-schemas.ts",
+    "test": "vitest run && pnpm check:schemas"
+  },
+  "dependencies": {
+    "zod": "catalog:runtime"
   }
 }

@@ -1,6 +1,10 @@
+import { z } from "zod";
+
 export const CURRENT_SCHEMA_VERSION = 1 as const;
 
 export type SchemaVersion = typeof CURRENT_SCHEMA_VERSION;
+
+export const SchemaVersionSchema = z.literal(CURRENT_SCHEMA_VERSION);
 
 export class InvalidSchemaVersionError extends TypeError {
   public readonly code = "INVALID_SCHEMA_VERSION" as const;

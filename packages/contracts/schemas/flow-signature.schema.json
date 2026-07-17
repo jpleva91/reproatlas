@@ -1,0 +1,93 @@
+{
+  "$id": "urn:reproatlas:schema:v1:flow-signature.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actions": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "actionSignature": {
+            "pattern": "^action_[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "inputSignature": {
+            "anyOf": [
+              {
+                "pattern": "^input_[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "actionSignature",
+          "inputSignature"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "actorRoles": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "artifactType": {
+      "const": "flow-signature",
+      "type": "string"
+    },
+    "flowSignature": {
+      "pattern": "^flow_[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1,
+      "type": "number"
+    },
+    "startSurface": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "terminalOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "finding",
+            "business-checkpoint",
+            "mutation",
+            "deepest-state",
+            "surface"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "key"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "artifactType",
+    "flowSignature",
+    "actorRoles",
+    "startSurface",
+    "actions",
+    "terminalOutcome"
+  ],
+  "type": "object"
+}

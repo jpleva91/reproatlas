@@ -1,0 +1,106 @@
+{
+  "$id": "urn:reproatlas:schema:v1:checkpoint-manifest.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifactType": {
+      "const": "checkpoint-manifest",
+      "type": "string"
+    },
+    "checkpointId": {
+      "pattern": "^checkpoint_[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "complete": {
+      "const": true,
+      "type": "boolean"
+    },
+    "domains": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "checkpoint": {
+            "additionalProperties": false,
+            "properties": {
+              "artifactType": {
+                "const": "evidence-reference",
+                "type": "string"
+              },
+              "byteLength": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "digest": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "mediaType": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "redacted": {
+                "const": true,
+                "type": "boolean"
+              },
+              "schemaVersion": {
+                "const": 1,
+                "type": "number"
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "artifactType",
+              "digest",
+              "mediaType",
+              "byteLength",
+              "redacted"
+            ],
+            "type": "object"
+          },
+          "dependencies": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "domainId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "fingerprint": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domainId",
+          "dependencies",
+          "fingerprint",
+          "checkpoint"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "runId": {
+      "pattern": "^run_[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1,
+      "type": "number"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "artifactType",
+    "checkpointId",
+    "runId",
+    "complete",
+    "domains"
+  ],
+  "type": "object"
+}

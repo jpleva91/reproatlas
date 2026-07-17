@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export const CLAIM_PROVENANCE_VALUES = Object.freeze([
   "declared",
   "observed",
@@ -6,6 +8,8 @@ export const CLAIM_PROVENANCE_VALUES = Object.freeze([
 ] as const);
 
 export type ClaimProvenance = (typeof CLAIM_PROVENANCE_VALUES)[number];
+
+export const ClaimProvenanceSchema = z.enum(CLAIM_PROVENANCE_VALUES);
 
 export class InvalidClaimProvenanceError extends TypeError {
   public readonly code = "INVALID_CLAIM_PROVENANCE" as const;
