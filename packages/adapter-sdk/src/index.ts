@@ -88,3 +88,5 @@ export type AdapterConformanceResult =
   | AdapterConformanceInfrastructureFailure;
 
 export * from "./conformance.js";
+export * from "./merge.js";
+export * from "./reconcile.js";
