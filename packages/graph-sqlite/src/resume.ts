@@ -161,6 +161,11 @@ interface StoredCheckpointRow {
   readonly content_hash: unknown;
 }
 
+interface StoredPathEdgeRow {
+  readonly source_state_id: unknown;
+  readonly target_state_id: unknown;
+}
+
 const FRONTIER_COLUMNS = `
   run_id, frontier_id, state_id, depth, entry_json, content_hash,
   status, attempt, lease_owner, lease_token, lease_expires_at_ms
@@ -270,10 +275,17 @@ function parseEnqueue(input: unknown): Omit<FrontierEntry, "frontierId"> {
       "edge IDs must not repeat"
     );
   }
+  const depth = safeInteger(record.depth, '$["depth"]', 0);
+  if (depth !== pathEdgeIds.length) {
+    throw new ResumeValidationError(
+      '$["depth"]',
+      "must equal the number of replay-path edges"
+    );
+  }
   return {
     runId: contractValue(RunIdSchema, record.runId, '$["runId"]'),
     stateId: contractValue(StateIdSchema, record.stateId, '$["stateId"]'),
-    depth: safeInteger(record.depth, '$["depth"]', 0),
+    depth,
     action: contractValue(ActionSchema, record.action, '$["action"]'),
     pathEdgeIds
   };
@@ -282,8 +294,74 @@ function parseEnqueue(input: unknown): Omit<FrontierEntry, "frontierId"> {
 function makeFrontierEntry(
   input: Omit<FrontierEntry, "frontierId">
 ): FrontierEntry {
-  const frontierId = `frontier_${sha256(stableJson(input))}` as FrontierId;
+  const frontierId = `frontier_${sha256(
+    stableJson(frontierIdentity(input))
+  )}` as FrontierId;
   return { frontierId, ...input };
+}
+
+function frontierIdentity(
+  input: Pick<FrontierEntry, "action" | "runId" | "stateId">
+): Pick<FrontierEntry, "action" | "runId" | "stateId"> {
+  return {
+    runId: input.runId,
+    stateId: input.stateId,
+    action: input.action
+  };
+}
+
+function candidatePathPrecedes(
+  candidate: FrontierEntry,
+  existing: FrontierEntry
+): boolean {
+  if (candidate.depth !== existing.depth) {
+    return candidate.depth < existing.depth;
+  }
+  return stableJson(candidate.pathEdgeIds) < stableJson(existing.pathEdgeIds);
+}
+
+function validateReplayPath(
+  database: Database.Database,
+  entry: FrontierEntry
+): void {
+  let previousTarget: string | null = null;
+  for (const [index, edgeId] of entry.pathEdgeIds.entries()) {
+    const row = database
+      .prepare(
+        `SELECT source_state_id, target_state_id FROM graph_edges
+         WHERE run_id = ? AND edge_id = ?`
+      )
+      .get(entry.runId, edgeId) as StoredPathEdgeRow | undefined;
+    if (row === undefined) {
+      throw new ResumeIntegrityError(
+        `frontier ${entry.frontierId} references missing edge ${edgeId}`
+      );
+    }
+    const source = storedString(
+      row.source_state_id,
+      `replay edge ${edgeId} source state is not text`
+    );
+    if (row.target_state_id === null) {
+      throw new ResumeIntegrityError(
+        `frontier ${entry.frontierId} replay edge ${edgeId} has no target state`
+      );
+    }
+    const target = storedString(
+      row.target_state_id,
+      `replay edge ${edgeId} target state is not text`
+    );
+    if (index > 0 && previousTarget !== source) {
+      throw new ResumeIntegrityError(
+        `frontier ${entry.frontierId} replay path is disconnected at edge ${edgeId}`
+      );
+    }
+    previousTarget = target;
+  }
+  if (previousTarget !== null && previousTarget !== entry.stateId) {
+    throw new ResumeIntegrityError(
+      `frontier ${entry.frontierId} replay path does not terminate at its state`
+    );
+  }
 }
 
 function parseClaim(input: unknown): ClaimInput {
@@ -509,32 +587,50 @@ export class ResumeRepository {
 
     return this.#execute(() =>
       this.#database.transaction(() => {
-        for (const edgeId of entry.pathEdgeIds) {
-          const exists = this.#database
-            .prepare(
-              "SELECT 1 FROM graph_edges WHERE run_id = ? AND edge_id = ?"
-            )
-            .get(entry.runId, edgeId);
-          if (exists === undefined) {
-            throw new ResumeIntegrityError(
-              `frontier ${entry.frontierId} references missing edge ${edgeId}`
-            );
-          }
-        }
+        validateReplayPath(this.#database, entry);
 
-        const existing = this.#database
+        const existingRow = this.#database
           .prepare(
-            `SELECT entry_json, content_hash FROM frontier_entries
+            `SELECT ${FRONTIER_COLUMNS} FROM frontier_entries
              WHERE run_id = ? AND frontier_id = ?`
           )
           .get(entry.runId, entry.frontierId) as
-          | { readonly entry_json: unknown; readonly content_hash: unknown }
+          | StoredFrontierRow
           | undefined;
-        if (existing !== undefined) {
-          if (existing.entry_json === json && existing.content_hash === contentHash) {
-            return entry.frontierId;
+        if (existingRow !== undefined) {
+          const existing = decodeFrontierRow(existingRow);
+          if (
+            stableJson(frontierIdentity(existing)) !==
+            stableJson(frontierIdentity(entry))
+          ) {
+            throw new ResumeConflictError("frontier entry", entry.frontierId);
           }
-          throw new ResumeConflictError("frontier entry", entry.frontierId);
+          if (
+            existing.status === "pending" &&
+            existing.attempt === 0 &&
+            candidatePathPrecedes(entry, existing)
+          ) {
+            const result = this.#database
+              .prepare(
+                `UPDATE frontier_entries
+                 SET depth = ?, entry_json = ?, content_hash = ?
+                 WHERE run_id = ? AND frontier_id = ?
+                   AND status = 'pending' AND attempt = 0`
+              )
+              .run(
+                entry.depth,
+                json,
+                contentHash,
+                entry.runId,
+                entry.frontierId
+              );
+            if (result.changes !== 1) {
+              throw new ResumeIntegrityError(
+                `frontier ${entry.frontierId} canonical path could not be updated atomically`
+              );
+            }
+          }
+          return entry.frontierId;
         }
 
         this.#database

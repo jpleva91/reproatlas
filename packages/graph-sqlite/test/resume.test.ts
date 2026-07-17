@@ -248,6 +248,111 @@ describe("finding signatures", () => {
 });
 
 describe("ResumeRepository", () => {
+  it("deduplicates semantic work across converging replay paths", async () => {
+    const path = await databasePath();
+    const input = await seedRun(path);
+    const resume = new ResumeRepository(path);
+    const candidateAction = action(SHA_D);
+    try {
+      const viaLoop = resume.enqueue({
+        runId: input.runManifest.runId,
+        stateId: input.node.stateId,
+        depth: 1,
+        action: candidateAction,
+        pathEdgeIds: [input.edge.edgeId]
+      });
+      const atStart = resume.enqueue({
+        runId: input.runManifest.runId,
+        stateId: input.node.stateId,
+        depth: 0,
+        action: candidateAction,
+        pathEdgeIds: []
+      });
+
+      expect(viaLoop).toBe(atStart);
+      expect(viaLoop).toBe(
+        `frontier_${sha256(
+          stableJson({
+            runId: input.runManifest.runId,
+            stateId: input.node.stateId,
+            action: candidateAction
+          })
+        )}`
+      );
+      expect(resume.listFrontier(input.runManifest.runId)).toEqual([
+        expect.objectContaining({
+          frontierId: viaLoop,
+          depth: 0,
+          pathEdgeIds: []
+        })
+      ]);
+    } finally {
+      resume.close();
+    }
+  });
+
+  it("rejects replay paths with inconsistent depth, connectivity, or terminal state", async () => {
+    const path = await databasePath();
+    const input = persistedRun();
+    const alternateNode = {
+      ...input.node,
+      stateId: `state_${SHA_B}`,
+      url: "http://localhost:3000/alternate",
+      domDigest: SHA_B
+    };
+    const alternateEdge = {
+      ...input.edge,
+      edgeId: `edge_${SHA_B}`,
+      sourceStateId: alternateNode.stateId,
+      targetStateId: input.node.stateId,
+      action: action(SHA_B),
+      findingIds: []
+    };
+    const graph = new GraphRepository(path);
+    graph.writeRun({
+      ...input,
+      graph: {
+        ...input.graph,
+        nodes: [input.node, alternateNode],
+        edges: [input.edge, alternateEdge]
+      }
+    });
+    graph.close();
+
+    const resume = new ResumeRepository(path);
+    try {
+      expect(() =>
+        resume.enqueue({
+          runId: input.runManifest.runId,
+          stateId: input.node.stateId,
+          depth: 2,
+          action: action(SHA_D),
+          pathEdgeIds: [input.edge.edgeId]
+        })
+      ).toThrowError(ResumeValidationError);
+      expect(() =>
+        resume.enqueue({
+          runId: input.runManifest.runId,
+          stateId: alternateNode.stateId,
+          depth: 1,
+          action: action(SHA_D),
+          pathEdgeIds: [input.edge.edgeId]
+        })
+      ).toThrowError(ResumeIntegrityError);
+      expect(() =>
+        resume.enqueue({
+          runId: input.runManifest.runId,
+          stateId: input.node.stateId,
+          depth: 2,
+          action: action(SHA_D),
+          pathEdgeIds: [input.edge.edgeId, alternateEdge.edgeId]
+        })
+      ).toThrowError(ResumeIntegrityError);
+    } finally {
+      resume.close();
+    }
+  });
+
   it("deduplicates candidates and claims them in deterministic breadth-first order", async () => {
     const path = await databasePath();
     const input = await seedRun(path);
@@ -256,7 +361,7 @@ describe("ResumeRepository", () => {
       const deepId = resume.enqueue({
         runId: input.runManifest.runId,
         stateId: input.node.stateId,
-        depth: 2,
+        depth: 1,
         action: action(SHA_D),
         pathEdgeIds: [input.edge.edgeId]
       });
@@ -264,16 +369,16 @@ describe("ResumeRepository", () => {
         resume.enqueue({
           runId: input.runManifest.runId,
           stateId: input.node.stateId,
-          depth: 1,
+          depth: 0,
           action: action(digest),
-          pathEdgeIds: [input.edge.edgeId]
+          pathEdgeIds: []
         })
       );
       expect(
         resume.enqueue({
           runId: input.runManifest.runId,
           stateId: input.node.stateId,
-          depth: 2,
+          depth: 1,
           action: action(SHA_D),
           pathEdgeIds: [input.edge.edgeId]
         })
@@ -342,7 +447,7 @@ describe("ResumeRepository", () => {
     const frontierId = beforeCrash.enqueue({
       runId: input.runManifest.runId,
       stateId: input.node.stateId,
-      depth: 0,
+      depth: 1,
       action: action(SHA_B),
       pathEdgeIds: [input.edge.edgeId]
     });
