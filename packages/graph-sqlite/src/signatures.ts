@@ -18,6 +18,7 @@ export class ResumeValidationError extends TypeError {
 }
 
 export interface FindingSignatureParts {
+  readonly actorId: string | null;
   readonly oracleId: string;
   readonly messageSignature: string;
   readonly route: string | null;
@@ -64,7 +65,17 @@ function nonEmptyString(value: unknown, path: string): string {
 
 function parseFindingSignatureParts(input: unknown): FindingSignatureParts {
   const record = requireRecord(input);
-  requireExactKeys(record, ["oracleId", "messageSignature", "route"]);
+  requireExactKeys(record, ["actorId", "oracleId", "messageSignature", "route"]);
+  const actorId = record.actorId;
+  if (
+    actorId !== null &&
+    (typeof actorId !== "string" || actorId.length === 0)
+  ) {
+    throw new ResumeValidationError(
+      '$["actorId"]',
+      "expected a non-empty string or null"
+    );
+  }
   const route = record.route;
   if (route !== null && (typeof route !== "string" || route.length === 0)) {
     throw new ResumeValidationError(
@@ -73,6 +84,7 @@ function parseFindingSignatureParts(input: unknown): FindingSignatureParts {
     );
   }
   return {
+    actorId,
     oracleId: nonEmptyString(record.oracleId, '$["oracleId"]'),
     messageSignature: nonEmptyString(
       record.messageSignature,
@@ -82,7 +94,7 @@ function parseFindingSignatureParts(input: unknown): FindingSignatureParts {
   };
 }
 
-/** Derive the cross-occurrence finding identity from its deduplication tuple. */
+/** Derive the cross-occurrence finding identity from its default dedup tuple. */
 export function createFindingSignature(
   input: FindingSignatureParts
 ): FindingSignature {

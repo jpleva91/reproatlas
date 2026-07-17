@@ -184,8 +184,9 @@ afterEach(async () => {
 });
 
 describe("finding signatures", () => {
-  it("derives a contract-valid stable ID from oracle, message signature, and route", () => {
+  it("derives a stable ID from oracle, message, route, and actor", () => {
     const parts = {
+      actorId: "buyer",
       oracleId: "pageerror",
       messageSignature: "typeerror:cannot-read-property",
       route: "/checkout"
@@ -202,14 +203,16 @@ describe("finding signatures", () => {
         createFindingSignature(parts),
         createFindingSignature({ ...parts, oracleId: "console-error" }),
         createFindingSignature({ ...parts, messageSignature: "other" }),
-        createFindingSignature({ ...parts, route: null })
+        createFindingSignature({ ...parts, route: null }),
+        createFindingSignature({ ...parts, actorId: "admin" })
       ]).size
-    ).toBe(4);
+    ).toBe(5);
   });
 
   it("rejects malformed or ambiguous signature inputs with a typed error", () => {
     expect(() =>
       createFindingSignature({
+        actorId: "buyer",
         oracleId: "pageerror",
         messageSignature: "",
         route: "/checkout"
@@ -217,10 +220,11 @@ describe("finding signatures", () => {
     ).toThrowError(ResumeValidationError);
     expect(() =>
       createFindingSignature({
+        actorId: "buyer",
         oracleId: "pageerror",
         messageSignature: "message",
         route: "/checkout",
-        actorId: "buyer"
+        surfaceId: "unexpected"
       } as unknown as FindingSignatureParts)
     ).toThrowError(
       expect.objectContaining({ code: "RESUME_VALIDATION" })
@@ -229,6 +233,7 @@ describe("finding signatures", () => {
     const secret = "resume-secret-canary-do-not-echo";
     try {
       createFindingSignature({
+        actorId: "buyer",
         oracleId: "pageerror",
         messageSignature: "message",
         route: "/checkout",
