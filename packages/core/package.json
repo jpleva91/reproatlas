@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "files": ["dist"],
-  "types": "./dist/canonical.d.ts",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/canonical.d.ts",
-      "import": "./dist/canonical.js"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     },
     "./ids": {
       "types": "./dist/ids.d.ts",
