@@ -24,11 +24,12 @@ pnpm --filter @reproatlas/bug-zoo test:doctor
 
 The final command is an isolated, loopback-only M0 release proof. It packs the
 CLI and its workspace dependencies, installs those tarballs into an empty
-temporary project, copies the built Bug Zoo into another temporary directory,
-and starts the fixture on an ephemeral `127.0.0.1` port. It then invokes the
-installed `reproatlas` bin shim for `init --write`, `doctor`, and `surface`.
-The harness checks the discovered root route, removes every temporary project,
-and verifies that the checked-in fixture configuration was never changed.
+temporary project using a reviewed proof lock and strict offline/frozen mode,
+copies the built Bug Zoo into another temporary directory, and starts the
+fixture on an ephemeral `127.0.0.1` port. It then invokes the installed
+`reproatlas` bin shim for `init --write`, `doctor`, and `surface`. The harness
+checks the discovered root route, removes every temporary project, and verifies
+that the checked-in fixture configuration was never changed.
 
 A successful integration run ends with:
 

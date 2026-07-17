@@ -15,7 +15,8 @@ still required before M1 or ReadyBench access begins.
   graph persistence, migrations, resume leases, deduplication, and adapter
   reconciliation pass their executable contracts.
 - The CLI package builds during packing, includes its README and MIT license,
-  installs into an empty project, and exposes a working `reproatlas` bin shim.
+  installs into an empty project from a reviewed lock in strict offline/frozen
+  mode, and exposes a working `reproatlas` bin shim.
 - The installed bin initializes an isolated Bug Zoo copy, diagnoses its local
   runtime, discovers canonical Surface IR, and leaves the source fixture
   untouched.
