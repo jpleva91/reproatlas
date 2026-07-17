@@ -21,12 +21,13 @@ pnpm check
 pnpm --filter @reproatlas/bug-zoo test:doctor
 ```
 
-The final command is an isolated, loopback-only M0 smoke test. It copies the
-built Bug Zoo into a temporary directory, starts it on an ephemeral
-`127.0.0.1` port, runs the built CLI's `init --write` and `doctor` commands
-against that copy, and removes the copy. It snapshots the checked-in fixture
-configuration before and after the run so the source fixture is never
-initialized in place.
+The final command is an isolated, loopback-only M0 release proof. It packs the
+CLI and its workspace dependencies, installs those tarballs into an empty
+temporary project, copies the built Bug Zoo into another temporary directory,
+and starts the fixture on an ephemeral `127.0.0.1` port. It then invokes the
+installed `reproatlas` bin shim for `init --write`, `doctor`, and `surface`.
+The harness checks the discovered root route, removes every temporary project,
+and verifies that the checked-in fixture configuration was never changed.
 
 A successful integration run ends with:
 

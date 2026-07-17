@@ -4,7 +4,8 @@
 
 **Created**: 2026-07-16
 
-**Status**: M0 implementation approved 2026-07-17; later milestones gated
+**Status**: M0 implemented and clean-clone verified 2026-07-17; operator
+checkpoint review and later milestones remain gated
 
 **Repository**: `jpleva91/reproatlas`
 

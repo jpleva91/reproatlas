@@ -2,7 +2,8 @@
 
 **Input**: [spec.md](spec.md) and [plan.md](plan.md)
 
-**Status**: M0 approved 2026-07-17; later phases await checkpoint review
+**Status**: M0 implementation complete and clean-clone verified 2026-07-17;
+operator checkpoint review gates M1 and RB0
 
 **Rule**: Every behavioral task is test-first, independently committable, and
 touches no more than five hand-authored files. Generated artifacts are not
@@ -18,7 +19,7 @@ inputs and do not count as hand-authored files.
 
 ## Phase 0 — Workspace and contracts
 
-- [ ] **T001 Workspace bootstrap** — Configure Node >=20, pnpm workspaces,
+- [x] **T001 Workspace bootstrap** — Configure Node >=20, pnpm workspaces,
   strict shared TypeScript, Vitest, lint/typecheck/test/build scripts, and a
   root `check` aggregate.
 
@@ -30,7 +31,7 @@ inputs and do not count as hand-authored files.
   **Files**: `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`,
   `vitest.workspace.ts`, `eslint.config.js`, generated `pnpm-lock.yaml`.
 
-- [ ] **T001A Package convention and export validator** *(T001)* — Define one
+- [x] **T001A Package convention and export validator** *(T001)* — Define one
   ESM/strict-TypeScript package shape, build output, exports, tests, and public
   schema convention; add a root validator.
 
@@ -42,7 +43,7 @@ inputs and do not count as hand-authored files.
   **Files**: `docs/package-conventions.md`, `scripts/validate-packages.ts`,
   `tests/package-conventions.test.ts`.
 
-- [ ] **T002 [P] Artifact schema foundation** *(T001A)* — Add schema-version and
+- [x] **T002 [P] Artifact schema foundation** *(T001A)* — Add schema-version and
   claim provenance contracts with failing round-trip tests first.
 
   **Acceptance**: invalid version/provenance values fail deterministically.
@@ -52,7 +53,7 @@ inputs and do not count as hand-authored files.
   **Files**: `packages/contracts/package.json`, `src/provenance.ts`,
   `src/version.ts`, `test/provenance.test.ts`.
 
-- [ ] **T003 [P] Stable JSON and hashing** *(T001A)* — Implement canonical JSON,
+- [x] **T003 [P] Stable JSON and hashing** *(T001A)* — Implement canonical JSON,
   SHA-256 IDs, and branded identifiers.
 
   **Acceptance**: property-order changes preserve IDs; semantic changes do not.
@@ -62,7 +63,7 @@ inputs and do not count as hand-authored files.
   **Files**: `packages/core/package.json`, `src/canonical.ts`, `src/ids.ts`,
   `test/canonical.test.ts`.
 
-- [ ] **T004 Public artifact schemas** *(T002,T003)* — Define versioned run
+- [x] **T004 Public artifact schemas** *(T002,T003)* — Define versioned run
   manifest, Surface IR, graph, finding, checkpoint, and evidence-reference
   schemas, including semantic flow signatures versus run-bound occurrences,
   then generate checked-in JSON Schema artifacts.
@@ -76,7 +77,7 @@ inputs and do not count as hand-authored files.
   **Files**: `src/run-manifest.ts`, `src/surface-ir.ts`, `src/graph.ts`,
   `src/finding.ts`, `test/schemas.test.ts`, generated `schemas/*.schema.json`.
 
-- [ ] **T005 [P] Redaction core** *(T001A)* — Write canary tests, then redact
+- [x] **T005 [P] Redaction core** *(T001A)* — Write canary tests, then redact
   URL/query, headers, bodies, logs, DOM text, storage, and structured diffs.
 
   **Acceptance**: no configured canary appears in serialized output.
@@ -86,7 +87,7 @@ inputs and do not count as hand-authored files.
   **Files**: `packages/evidence/package.json`, `src/redact.ts`,
   `test/redact.test.ts`, `test/canaries.ts`.
 
-- [ ] **T006 Content-addressed evidence store** *(T003,T005)* — Persist redacted
+- [x] **T006 Content-addressed evidence store** *(T003,T005)* — Persist redacted
   bytes by digest with restrictive permissions and integrity verification.
 
   **Acceptance**: duplicate content dedups; tampering fails verification.
@@ -95,7 +96,7 @@ inputs and do not count as hand-authored files.
 
   **Files**: `src/store.ts`, `src/permissions.ts`, `test/store.test.ts`.
 
-- [ ] **T007 SQLite driver spike** *(T001,T004)* — Compare viable drivers for
+- [x] **T007 SQLite driver spike** *(T001,T004)* — Compare viable drivers for
   Node 20 portability, transactions, install friction, and performance; record
   an ADR and select one.
 
@@ -106,7 +107,7 @@ inputs and do not count as hand-authored files.
   **Files**: `docs/adr/0001-sqlite-driver.md`, `packages/graph-sqlite/package.json`,
   `src/spike.ts`, `test/spike.test.ts`.
 
-- [ ] **T008 Graph migrations and repository** *(T004,T007)* — Add schema
+- [x] **T008 Graph migrations and repository** *(T004,T007)* — Add schema
   migrations and transactional state/edge/finding persistence.
 
   **Acceptance**: write, close, reopen, and validate without loss.
@@ -115,7 +116,7 @@ inputs and do not count as hand-authored files.
 
   **Files**: `src/migrations.ts`, `src/repository.ts`, `test/repository.test.ts`.
 
-- [ ] **T009 Resume and dedup** *(T008)* — Add idempotent inserts, frontier
+- [x] **T009 Resume and dedup** *(T008)* — Add idempotent inserts, frontier
   checkpoints, and finding signatures.
 
   **Acceptance**: injected interruption and resume add no duplicate records.
@@ -124,7 +125,7 @@ inputs and do not count as hand-authored files.
 
   **Files**: `src/resume.ts`, `src/signatures.ts`, `test/resume.test.ts`.
 
-- [ ] **T010 Adapter SDK and conformance kit** *(T004)* — Define capability
+- [x] **T010 Adapter SDK and conformance kit** *(T004)* — Define capability
   adapter/Surface IR contracts and reusable tests.
 
   **Acceptance**: a fake adapter passes; malformed fragments fail with source
@@ -135,7 +136,7 @@ inputs and do not count as hand-authored files.
   **Files**: `packages/adapter-sdk/package.json`, `src/index.ts`,
   `src/conformance.ts`, `test/conformance.test.ts`.
 
-- [ ] **T010A Surface IR merge and reconciliation** *(T010)* — Deterministically
+- [x] **T010A Surface IR merge and reconciliation** *(T010)* — Deterministically
   load adapter fragments, preserve provenance, resolve duplicate/conflicting
   claims, and keep static hypotheses distinct from runtime observations.
 
@@ -147,7 +148,7 @@ inputs and do not count as hand-authored files.
   **Files**: `packages/adapter-sdk/src/merge.ts`, `src/reconcile.ts`,
   `test/merge.test.ts`.
 
-- [ ] **T011 Config and safety validation** *(T004)* — Add typed configuration,
+- [x] **T011 Config and safety validation** *(T004)* — Add typed configuration,
   environment references, caps, localhost default, and remote-confirm contract.
 
   **Acceptance**: raw secrets, invalid caps, and unapproved remote targets fail.
@@ -157,7 +158,7 @@ inputs and do not count as hand-authored files.
   **Files**: `packages/core/src/config.ts`, `src/safety.ts`,
   `test/config.test.ts`.
 
-- [ ] **T012 CLI init/doctor vertical slice** *(T010A,T011)* — Detect a fixture,
+- [x] **T012 CLI init/doctor vertical slice** *(T010A,T011)* — Detect a fixture,
   write config only with explicit output permission, and validate runtime
   prerequisites.
 
@@ -168,7 +169,7 @@ inputs and do not count as hand-authored files.
   **Files**: `packages/cli/package.json`, `src/main.ts`, `src/init.ts`,
   `src/doctor.ts`, `test/cli.test.ts`.
 
-- [ ] **T012A Adapter loader and `surface` CLI** *(T010A,T012)* — Resolve
+- [x] **T012A Adapter loader and `surface` CLI** *(T010A,T012)* — Resolve
   configured/discovered adapters, emit canonical Surface IR, and expose
   machine-readable diagnostics.
 
@@ -180,7 +181,7 @@ inputs and do not count as hand-authored files.
   **Files**: `packages/cli/src/adapters.ts`, `src/surface.ts`,
   `test/surface.test.ts`.
 
-- [ ] **T013 Minimal Bug Zoo and CI** *(T012A)* — Add one reachable local
+- [x] **T013 Minimal Bug Zoo and CI** *(T012A)* — Add one reachable local
   fixture with a startup command and health endpoint plus CI
   verification for M0.
 
@@ -192,7 +193,7 @@ inputs and do not count as hand-authored files.
   **Files**: `apps/bug-zoo/package.json`, `apps/bug-zoo/src/server.ts`,
   `apps/bug-zoo/bugs.yaml`, `.github/workflows/ci.yml`, `docs/quickstart.md`.
 
-- [ ] **T013A Benchmark command registry** *(T013)* — Register one root-safe
+- [x] **T013A Benchmark command registry** *(T013)* — Register one root-safe
   dispatcher for every named Bug Zoo, ReadyBench, durability, Angular, and
   Next.js/Prisma-provider benchmark command used below.
 
@@ -206,10 +207,10 @@ inputs and do not count as hand-authored files.
 
 ### Checkpoint M0
 
-- [ ] Clean install, lint, typecheck, test, and build pass.
-- [ ] Persisted schemas are versioned and deterministic.
-- [ ] Redaction canaries never reach disk.
-- [ ] `reproatlas init && reproatlas doctor` pass on the fixture.
+- [x] Clean install, lint, typecheck, test, and build pass.
+- [x] Persisted schemas are versioned and deterministic.
+- [x] Redaction canaries never reach disk.
+- [x] `reproatlas init && reproatlas doctor` pass on the fixture.
 - [ ] Operator reviews M0 evidence before M1.
 
 ## Phase 1 — Environment isolation

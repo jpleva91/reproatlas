@@ -1,12 +1,13 @@
 # Implementation Plan: ReproAtlas
 
-**Branch**: `main` planning baseline
+**Implementation branch**: `codex/m0-foundation`
 
 **Date**: 2026-07-16
 
 **Spec**: [spec.md](spec.md)
 
-**Implementation status**: M0 approved 2026-07-17; M1 and RB0 remain gated
+**Implementation status**: M0 implemented and clean-clone verified 2026-07-17;
+operator checkpoint review, M1, and RB0 remain gated
 
 ## Summary
 

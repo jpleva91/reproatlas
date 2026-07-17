@@ -22,14 +22,26 @@ never own execution, evidence, or CI authority.
 
 ## Status
 
-Planning baseline. Product code intentionally waits for review of:
+M0 foundation is implemented and clean-clone verified. It ships the versioned
+artifact contracts, canonical identity and redaction primitives,
+content-addressed evidence storage, transactional/resumable SQLite graph
+metadata, adapter conformance and Surface IR reconciliation, the safe
+`init`/`doctor`/`surface` CLI slice, and an installed-package Bug Zoo proof.
+
+M0 does **not** yet crawl a browser, isolate an application's mutable runtime,
+emit bug findings, generate Playwright tests or flow documentation, or make a
+coverage claim. M1 environment isolation and the separate ReadyBench blind
+evaluation gate remain closed pending operator checkpoint review.
+
+The reviewed product contract is recorded in:
 
 - [Product specification](specs/001-reproatlas/spec.md)
 - [Architecture and implementation plan](specs/001-reproatlas/plan.md)
 - [Executable task breakdown](specs/001-reproatlas/tasks.md)
+- [M0 verification evidence](docs/m0-evidence.md)
 - [Original product one-pager](docs/ideas/reproatlas.md)
 
-The first proving ground is a blind evaluation against ReadyBench: ReproAtlas
+The first proving ground will be a blind evaluation against ReadyBench: ReproAtlas
 may inspect application source and a local runtime, but not ReadyBench's
 existing tests, QA documentation, or flow inventories until scoring time.
 
