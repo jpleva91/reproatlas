@@ -1,0 +1,12 @@
+packages:
+  - packages/*
+  - apps/*
+
+catalog:
+  '@types/node': 20.19.43
+  typescript: 6.0.3
+  vitest: 4.1.10
+
+catalogs:
+  runtime:
+    zod: 4.4.3
