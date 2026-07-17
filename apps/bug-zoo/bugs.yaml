@@ -1,0 +1,19 @@
+schemaVersion: 1
+bugs:
+  - id: client-crash
+    title: Cataloged client crash
+    description: A reachable button schedules an uncaught browser exception.
+    category: client
+    severity: high
+    route: /bugs/client-crash
+    reachableFrom: /
+    trigger:
+      kind: click
+      role: button
+      accessibleName: Trigger cataloged client error
+    expectedOracle: pageerror
+    expectedFindingSignature: BUG_ZOO_CLIENT_CRASH
+    eligibility:
+      reachable: true
+      automatable: true
+      oracleDetectable: true
