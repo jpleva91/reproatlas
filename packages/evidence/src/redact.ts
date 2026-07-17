@@ -53,6 +53,13 @@ const DEFAULT_SENSITIVE_KEYS = [
 ] as const;
 
 const SENSITIVE_PARAMETER_KEYS = new Set(["code"]);
+const SENSITIVE_LOG_HEADER_PATTERN =
+  /\b(authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key)\s*:\s*[^\r\n]*/giu;
+const AUTH_SCHEME_PATTERN = /\b(bearer|basic)\s+[a-z\d._~+/=-]+/giu;
+const SENSITIVE_LOG_PARAMETER_PATTERN =
+  /\b(access[_-]?token|refresh[_-]?token|id[_-]?token|csrf[_-]?token|session(?:[_-]?(?:id|token))?|password|passwd|passphrase|secret|api[_-]?key|code)\s*=\s*[^&;\s,]+/giu;
+const URL_USERINFO_PATTERN =
+  /\b([a-z][a-z\d+.-]*:\/\/)[^/?#@\s]+@/giu;
 
 export function redactEvidence(
   evidence: unknown,
@@ -332,6 +339,24 @@ function scrubText(value: string, context: RedactionContext): string {
   for (const entry of context.literalReplacements) {
     scrubbed = scrubbed.replaceAll(entry.literal, entry.replacement);
   }
+
+  scrubbed = scrubbed.replace(
+    URL_USERINFO_PATTERN,
+    (_match, prefix: string) =>
+      `${prefix}${encodeURIComponent(context.replacement)}@`
+  );
+  scrubbed = scrubbed.replace(
+    SENSITIVE_LOG_HEADER_PATTERN,
+    (_match, name: string) => `${name}: ${context.replacement}`
+  );
+  scrubbed = scrubbed.replace(
+    AUTH_SCHEME_PATTERN,
+    (_match, scheme: string) => `${scheme} ${context.replacement}`
+  );
+  scrubbed = scrubbed.replace(
+    SENSITIVE_LOG_PARAMETER_PATTERN,
+    (match) => `${match.slice(0, match.indexOf("="))}=${context.replacement}`
+  );
 
   return scrubbed;
 }

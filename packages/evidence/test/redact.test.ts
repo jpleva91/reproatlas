@@ -142,6 +142,29 @@ describe("evidence redaction", () => {
     expect(serialized).toContain("tab=profile");
   });
 
+  it("scrubs unstructured authorization and cookie values from logs", () => {
+    const serialized = serializeRedactedEvidence({
+      logs: [
+        "request failed; Authorization: Bearer raw-bearer-secret",
+        "response Set-Cookie: session=raw-cookie-secret; HttpOnly",
+        "database postgresql://user:raw-database-password@db.test/app",
+        "refresh_token=raw-refresh-token status=denied"
+      ]
+    });
+
+    for (const secret of [
+      "raw-bearer-secret",
+      "raw-cookie-secret",
+      "user",
+      "raw-database-password",
+      "raw-refresh-token"
+    ]) {
+      expect(serialized).not.toContain(secret);
+    }
+    expect(serialized).toContain("request failed");
+    expect(serialized).toContain("status=denied");
+  });
+
   it("serializes equivalent evidence deterministically", () => {
     const first = {
       zeta: "last",
