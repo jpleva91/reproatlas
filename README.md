@@ -26,12 +26,15 @@ M0 foundation is implemented and clean-clone verified. It ships the versioned
 artifact contracts, canonical identity and redaction primitives,
 content-addressed evidence storage, transactional/resumable SQLite graph
 metadata, adapter conformance and Surface IR reconciliation, the safe
-`init`/`doctor`/`surface` CLI slice, and an installed-package Bug Zoo proof.
+`init`/`doctor`/`surface` CLI slice, and a Bug Zoo proof driven through a
+locally packed and installed release set.
 
 M0 does **not** yet crawl a browser, isolate an application's mutable runtime,
 emit bug findings, generate Playwright tests or flow documentation, or make a
 coverage claim. M1 environment isolation and the separate ReadyBench blind
 evaluation gate remain closed pending operator checkpoint review.
+M0 supports Linux and macOS; Windows remains gated until evidence-store ACL
+hardening is implemented and verified.
 
 The reviewed product contract is recorded in:
 

@@ -34,13 +34,15 @@ The verified clean-checkout run produced:
 
 - 7 validated workspace packages
 - 16 passing test files
-- 163 passing tests
+- 166 passing tests
 - `{"fixture":"bug-zoo","status":"healthy"}` from the packed-install
   integration
 - no lockfile or tracked-source changes
 
-CI repeats the proof on Linux, macOS, and Windows. Fail-fast is disabled so
+CI repeats the proof on Ubuntu 24.04 and macOS 14. Fail-fast is disabled so
 every platform reports its result; any failed platform fails the workflow.
+Windows is intentionally unsupported in M0 because restrictive evidence ACLs
+are not yet implemented or verified there.
 
 ## Safety assertions exercised
 
@@ -48,9 +50,12 @@ every platform reports its result; any failed platform fails the workflow.
 - Raw secrets are rejected from config; evidence canaries are scrubbed before
   hashing or disk persistence.
 - Surface discovery blocks traversal, symlink escape, secret files, generated
-  trees, and oversized source reads.
+  trees, oversized source reads, and secret-bearing adapter claims before
+  hashing or output.
 - Graph writes and checkpoint publication are transactional; stale work can be
   recovered without duplicate states, edges, frontier entries, or findings.
+- Frontier identity is semantic (`run + state + action`); replay paths must
+  match depth, remain connected, and terminate at the candidate state.
 - Finding identity includes the actor, oracle, message signature, and route.
 - Infrastructure and unavailable-command failures use exit code `3`.
 
@@ -58,4 +63,8 @@ every platform reports its result; any failed platform fails the workflow.
 
 M0 does not run Playwright exploration, restore application databases or other
 mutable domains, detect the Bug Zoo's browser fault, export tests/docs, or
-claim behavioral coverage. Those are later milestone claims and remain gated.
+claim behavioral coverage. The package proof installs a complete set of local
+workspace tarballs; it does not claim npm-registry installability while those
+dependencies remain private. Registry publishing/versioning and its
+no-override install proof belong to the later release gate. Those capabilities
+remain gated.

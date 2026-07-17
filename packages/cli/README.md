@@ -17,6 +17,10 @@ Configuration and infrastructure errors exit `3` with a machine-readable
 diagnostic. Secrets must be supplied through environment variables, never
 written into `reproatlas.config.ts`.
 
+M0 supports Linux and macOS with Node.js 20.9 or newer. Windows remains gated
+until its evidence-directory ACLs are hardened and verified; the package
+metadata rejects that platform instead of weakening the persistence contract.
+
 M0 does not yet crawl a browser, emit findings, generate Playwright tests, or
 claim application coverage. Those capabilities remain gated behind the
 reviewed milestone plan in the

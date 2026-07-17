@@ -9,6 +9,7 @@ and coverage claims begin in later milestones.
 
 - Node.js 20.9 or newer
 - pnpm 10.33.0 (the version pinned by the root `packageManager` field)
+- Linux or macOS (Windows ACL hardening is not part of M0)
 - a local target application you are authorized to test
 
 ## Verify a fresh checkout

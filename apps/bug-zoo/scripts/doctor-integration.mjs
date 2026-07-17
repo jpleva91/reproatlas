@@ -287,7 +287,6 @@ function runCaptured(executable, arguments_, cwd, env, timeoutMs) {
     const child = spawn(executable, arguments_, {
       cwd,
       env,
-      shell: process.platform === "win32",
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stdout = "";

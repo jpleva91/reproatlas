@@ -11,6 +11,13 @@ committed unless a task explicitly defines a reviewed fixture. Lockfiles and
 generated public JSON Schemas explicitly named by a task are reviewed build
 inputs and do not count as hand-authored files.
 
+**Recorded M0 process exceptions**: T012A and T013 each touched eight
+hand-authored files in their implementation commits, exceeding the five-file
+task target. Their acceptance contracts remain independently verified, but the
+exception is retained here rather than rewritten out of history. Later work
+must split at the boundary before implementation when a task grows past five
+files.
+
 ## Format
 
 `[ID] [P?] Description — Acceptance — Verification — Likely files`

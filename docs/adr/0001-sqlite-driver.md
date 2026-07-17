@@ -50,6 +50,15 @@ This tradeoff is accepted because `better-sqlite3` explicitly supports Node 20
 and supplies the native file-backed semantics required by the graph. Pinning the
 exact version prevents an unnoticed native ABI or bundled-SQLite change.
 
+## M0 platform support
+
+The authoritative M0 matrix is Linux and macOS. Windows is excluded at the CLI
+package metadata boundary: Node's POSIX-style `chmod` behavior does not provide
+the restrictive Windows ACL guarantee required by the evidence store. Windows
+support may be added only with explicit DACL hardening, an executable ACL test,
+and a clean-machine native-driver rehearsal. Until then, refusing installation
+is safer than silently persisting evidence under inherited broad permissions.
+
 ## Synchronous API implications
 
 `better-sqlite3` executes statements synchronously and therefore blocks the
