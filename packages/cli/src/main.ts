@@ -15,6 +15,7 @@ import {
   CliInfrastructureError,
   type CliDependencies
 } from "./runtime.js";
+import { discoverProjectSurface } from "./surface.js";
 
 export { CliInfrastructureError, type CliDependencies } from "./runtime.js";
 
@@ -57,9 +58,21 @@ export async function runCli(
       return 0;
     }
 
+    if (command === "surface") {
+      const values = parseCommandArguments(commandArguments, {
+        root: { type: "string" }
+      });
+      const result = await discoverProjectSurface(
+        { root: stringOption(values, "root") ?? dependencies.cwd },
+        dependencies
+      );
+      dependencies.stdout(stableJson(result));
+      return 0;
+    }
+
     throw new CliInfrastructureError(
       "CLI_USAGE",
-      "Usage: reproatlas <init|doctor> [options]"
+      "Usage: reproatlas <init|doctor|surface> [options]"
     );
   } catch (error) {
     dependencies.stderr(stableJson(errorDiagnostic(error)));
@@ -94,6 +107,7 @@ function stringOption(
 }
 
 function errorDiagnostic(error: unknown): {
+  readonly adapterId?: string;
   readonly classification: string;
   readonly code: string;
   readonly issues?: readonly { readonly code: string; readonly path: string }[];
@@ -105,7 +119,16 @@ function errorDiagnostic(error: unknown): {
       issues: error.issues.map((issue) => ({ code: issue.code, path: issue.path }))
     };
   }
-  if (error instanceof CliInfrastructureError || error instanceof SafetyViolationError) {
+  if (error instanceof CliInfrastructureError) {
+    return error.adapterId === null
+      ? { classification: error.classification, code: error.code }
+      : {
+          adapterId: error.adapterId,
+          classification: error.classification,
+          code: error.code
+        };
+  }
+  if (error instanceof SafetyViolationError) {
     return { classification: error.classification, code: error.code };
   }
   return { classification: "infrastructure", code: "UNEXPECTED_ERROR" };

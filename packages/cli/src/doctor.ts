@@ -30,7 +30,7 @@ export async function doctorProject(
   const root = resolve(options.root);
   requireNode20(dependencies.nodeVersion);
   await requireFile(resolve(root, "package.json"), "PROJECT_MANIFEST_MISSING");
-  const config = await loadConfig(resolve(root, CONFIG_FILE_NAME));
+  const config = await loadProjectConfig(root);
   requireEnvironment(config, dependencies.environment);
   await requireReachableTarget(config, dependencies.fetch);
 
@@ -48,11 +48,19 @@ export async function doctorProject(
 }
 
 function requireNode20(version: string): void {
-  const major = Number.parseInt(version.split(".")[0] ?? "", 10);
-  if (!Number.isSafeInteger(major) || major < 20) {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/u.exec(version);
+  const major = Number(match?.[1]);
+  const minor = Number(match?.[2]);
+  const patch = Number(match?.[3]);
+  const supported =
+    Number.isSafeInteger(major) &&
+    Number.isSafeInteger(minor) &&
+    Number.isSafeInteger(patch) &&
+    (major > 20 || (major === 20 && minor >= 9));
+  if (!supported) {
     throw new CliInfrastructureError(
       "NODE_VERSION_UNSUPPORTED",
-      "ReproAtlas requires Node 20 or newer."
+      "ReproAtlas requires Node 20.9 or newer."
     );
   }
 }
@@ -65,7 +73,10 @@ async function requireFile(path: string, code: string): Promise<void> {
   }
 }
 
-async function loadConfig(path: string): Promise<ReproAtlasConfig> {
+export async function loadProjectConfig(
+  root: string
+): Promise<ReproAtlasConfig> {
+  const path = resolve(root, CONFIG_FILE_NAME);
   await requireFile(path, "CONFIG_MISSING");
   let imported: unknown;
   try {

@@ -144,11 +144,25 @@ describe("reproatlas doctor", () => {
     expect(output).toContain("TARGET_UNREACHABLE");
     expect(output).not.toContain(secret);
   });
+
+  it("rejects Node releases below the declared 20.9 minimum", async () => {
+    const root = await fixtureRoot();
+    const invocation = harness(root, {
+      environment: { DATABASE_URL: "sqlite:./fixture.db" },
+      fetch: async () => new Response("healthy", { status: 200 }),
+      nodeVersion: "20.8.1"
+    });
+    expect(await runCli(["init", "--write"], invocation.dependencies)).toBe(0);
+
+    expect(await runCli(["doctor"], invocation.dependencies)).toBe(3);
+    expect(invocation.stderr.join("\n")).toContain("NODE_VERSION_UNSUPPORTED");
+  });
 });
 
 interface HarnessOverrides {
   readonly environment?: Readonly<Record<string, string | undefined>>;
   readonly fetch?: CliDependencies["fetch"];
+  readonly nodeVersion?: string;
 }
 
 function harness(root: string, overrides: HarnessOverrides = {}) {
@@ -158,7 +172,7 @@ function harness(root: string, overrides: HarnessOverrides = {}) {
     cwd: root,
     environment: overrides.environment ?? {},
     fetch: overrides.fetch ?? (async () => new Response(null, { status: 200 })),
-    nodeVersion: "20.19.0",
+    nodeVersion: overrides.nodeVersion ?? "20.19.0",
     stdout: (line) => stdout.push(line),
     stderr: (line) => stderr.push(line)
   };
