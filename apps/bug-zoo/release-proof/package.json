@@ -1,0 +1,19 @@
+{
+  "name": "reproatlas-packed-cli-proof",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "@reproatlas/cli": "file:./reproatlas-cli-0.0.0.tgz"
+  },
+  "pnpm": {
+    "overrides": {
+      "@reproatlas/adapter-sdk": "file:./reproatlas-adapter-sdk-0.0.0.tgz",
+      "@reproatlas/contracts": "file:./reproatlas-contracts-0.0.0.tgz",
+      "@reproatlas/core": "file:./reproatlas-core-0.0.0.tgz"
+    }
+  }
+}

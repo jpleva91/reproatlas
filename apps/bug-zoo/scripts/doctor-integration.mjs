@@ -7,8 +7,7 @@ import {
   mkdtemp,
   readFile,
   rm,
-  symlink,
-  writeFile
+  symlink
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -19,11 +18,10 @@ import { fileURLToPath } from "node:url";
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const fixtureRoot = resolve(scriptDirectory, "..");
 const repositoryRoot = resolve(fixtureRoot, "../..");
-const builtCli = join(repositoryRoot, "packages/cli/dist/main.js");
 const builtServer = join(fixtureRoot, "dist/server.js");
+const releaseProofRoot = join(fixtureRoot, "release-proof");
 const sourceConfig = join(fixtureRoot, "reproatlas.config.ts");
 
-await requireBuiltArtifact(builtCli, "ReproAtlas CLI");
 await requireBuiltArtifact(builtServer, "Bug Zoo server");
 
 const sourceConfigBefore = await optionalFile(sourceConfig);
@@ -110,16 +108,21 @@ try {
 }
 
 async function installPackedCli() {
-  const artifactRoot = await mkdtemp(join(tmpdir(), "reproatlas-packs-"));
   const toolRoot = await mkdtemp(join(tmpdir(), "reproatlas-installed-cli-"));
-  temporaryRoots.push(artifactRoot, toolRoot);
+  temporaryRoots.push(toolRoot);
+  await Promise.all([
+    cp(join(releaseProofRoot, "package.json"), join(toolRoot, "package.json")),
+    cp(
+      join(releaseProofRoot, "pnpm-lock.yaml"),
+      join(toolRoot, "pnpm-lock.yaml")
+    )
+  ]);
   const packageDirectories = [
     "packages/core",
     "packages/contracts",
     "packages/adapter-sdk",
     "packages/cli"
   ];
-  const tarballs = new Map();
 
   for (const packageDirectory of packageDirectories) {
     const packageRoot = join(repositoryRoot, packageDirectory);
@@ -128,46 +131,22 @@ async function installPackedCli() {
     );
     await runProcess(
       pnpmCommand(),
-      ["pack", "--pack-destination", artifactRoot],
+      ["pack", "--pack-destination", toolRoot],
       packageRoot,
       30_000
     );
     const tarballName = `${manifest.name
       .replace(/^@/u, "")
       .replaceAll("/", "-")}-${manifest.version}.tgz`;
-    tarballs.set(manifest.name, join(artifactRoot, tarballName));
+    await requireBuiltArtifact(
+      join(toolRoot, tarballName),
+      `packed ${manifest.name} tarball`
+    );
   }
 
-  const cliTarball = requiredTarball(tarballs, "@reproatlas/cli");
-  const installManifest = {
-    name: "reproatlas-installed-cli-proof",
-    version: "0.0.0",
-    private: true,
-    dependencies: {
-      "@reproatlas/cli": fileDependency(cliTarball)
-    },
-    pnpm: {
-      overrides: {
-        "@reproatlas/adapter-sdk": fileDependency(
-          requiredTarball(tarballs, "@reproatlas/adapter-sdk")
-        ),
-        "@reproatlas/contracts": fileDependency(
-          requiredTarball(tarballs, "@reproatlas/contracts")
-        ),
-        "@reproatlas/core": fileDependency(
-          requiredTarball(tarballs, "@reproatlas/core")
-        )
-      }
-    }
-  };
-  await writeFile(
-    join(toolRoot, "package.json"),
-    `${JSON.stringify(installManifest, null, 2)}\n`,
-    "utf8"
-  );
   await runProcess(
     pnpmCommand(),
-    ["install", "--prefer-offline", "--frozen-lockfile=false"],
+    ["install", "--offline", "--frozen-lockfile"],
     toolRoot,
     60_000
   );
@@ -180,16 +159,6 @@ async function installPackedCli() {
   );
   await requireBuiltArtifact(binary, "installed ReproAtlas bin shim");
   return binary;
-}
-
-function requiredTarball(tarballs, name) {
-  const path = tarballs.get(name);
-  if (path === undefined) throw new Error("Expected packed workspace package.");
-  return path;
-}
-
-function fileDependency(path) {
-  return `file:${path.replaceAll("\\", "/")}`;
 }
 
 function pnpmCommand() {
