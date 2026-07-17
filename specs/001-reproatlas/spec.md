@@ -4,7 +4,7 @@
 
 **Created**: 2026-07-16
 
-**Status**: Approved product direction; implementation pending plan review
+**Status**: M0 implementation approved 2026-07-17; later milestones gated
 
 **Repository**: `jpleva91/reproatlas`
 

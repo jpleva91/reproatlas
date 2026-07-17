@@ -6,8 +6,7 @@
 
 **Spec**: [spec.md](spec.md)
 
-**Implementation status**: Blocked on operator review of this plan and
-[tasks.md](tasks.md)
+**Implementation status**: M0 approved 2026-07-17; M1 and RB0 remain gated
 
 ## Summary
 

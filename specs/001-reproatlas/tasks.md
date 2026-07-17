@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](spec.md) and [plan.md](plan.md)
 
-**Status**: Awaiting operator approval
+**Status**: M0 approved 2026-07-17; later phases await checkpoint review
 
 **Rule**: Every behavioral task is test-first, independently committable, and
 touches no more than five hand-authored files. Generated artifacts are not
@@ -1133,5 +1133,6 @@ reviewed spec before implementation.
 
 ## Implementation approval
 
-- [ ] Operator approves `spec.md`, `plan.md`, and this task list for M0.
+- [x] Operator approved `spec.md`, `plan.md`, and this task list for M0 on
+      2026-07-17.
 - [ ] Separate operator clearance is recorded before RB0.

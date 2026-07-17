@@ -2,9 +2,10 @@
 
 ## Current gate
 
-The repository is in planning. Read `specs/001-reproatlas/spec.md`, `plan.md`,
-and `tasks.md` before implementation. Do not write product code until the
-operator approves the planning baseline.
+M0 implementation was approved by the operator on 2026-07-17. Read
+`specs/001-reproatlas/spec.md`, `plan.md`, and `tasks.md` before implementation.
+Only M0 tasks T001 through T013A are authorized. M1 and ReadyBench RB0 retain
+their separate approval gates.
 
 ## Commands
 
