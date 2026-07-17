@@ -6,7 +6,8 @@ import {
   cp,
   mkdtemp,
   readFile,
-  rm
+  rm,
+  writeFile
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -26,6 +27,7 @@ await requireBuiltArtifact(builtServer, "Bug Zoo server");
 
 const sourceConfigBefore = await optionalFile(sourceConfig);
 const isolatedRoot = await mkdtemp(join(tmpdir(), "reproatlas-bug-zoo-"));
+const temporaryRoots = [isolatedRoot];
 let serverProcess;
 
 try {
@@ -43,9 +45,9 @@ try {
     stdio: ["ignore", "pipe", "pipe"]
   });
   const origin = await waitForOrigin(serverProcess);
+  const installedCli = await installPackedCli();
 
-  const init = await runNode([
-    builtCli,
+  const init = await runCli(installedCli, [
     "init",
     "--write",
     "--root",
@@ -62,8 +64,7 @@ try {
   );
   assert.match(generatedConfig, new RegExp(escapeRegExp(origin), "u"));
 
-  const doctor = await runNode([
-    builtCli,
+  const doctor = await runCli(installedCli, [
     "doctor",
     "--root",
     isolatedRoot
@@ -71,6 +72,19 @@ try {
   assert.equal(doctor.code, 0, commandFailure("doctor", doctor));
   assert.match(doctor.stdout, /"status":"healthy"/u);
   assert.match(doctor.stdout, /"name":"target-app"/u);
+
+  const surface = await runCli(installedCli, [
+    "surface",
+    "--root",
+    isolatedRoot
+  ]);
+  assert.equal(surface.code, 0, commandFailure("surface", surface));
+  const surfaceOutput = JSON.parse(surface.stdout);
+  assert.equal(surfaceOutput.surfaceIr.artifactType, "surface-ir");
+  assert.deepEqual(
+    surfaceOutput.surfaceIr.claims.map((claim) => claim.key),
+    ["/"]
+  );
 
   const healthResponse = await globalThis.fetch(origin, { redirect: "error" });
   assert.equal(healthResponse.status, 200);
@@ -81,12 +95,96 @@ try {
   );
 } finally {
   await stopChild(serverProcess);
-  await rm(isolatedRoot, { force: true, recursive: true });
+  await Promise.all(
+    temporaryRoots.map((root) => rm(root, { force: true, recursive: true }))
+  );
   assert.deepEqual(
     await optionalFile(sourceConfig),
     sourceConfigBefore,
     "doctor integration must not modify the checked-in fixture config"
   );
+}
+
+async function installPackedCli() {
+  const artifactRoot = await mkdtemp(join(tmpdir(), "reproatlas-packs-"));
+  const toolRoot = await mkdtemp(join(tmpdir(), "reproatlas-installed-cli-"));
+  temporaryRoots.push(artifactRoot, toolRoot);
+  const packageDirectories = [
+    "packages/core",
+    "packages/contracts",
+    "packages/adapter-sdk",
+    "packages/cli"
+  ];
+  const tarballs = new Map();
+
+  for (const packageDirectory of packageDirectories) {
+    const packageRoot = join(repositoryRoot, packageDirectory);
+    const manifest = JSON.parse(
+      await readFile(join(packageRoot, "package.json"), "utf8")
+    );
+    await runProcess(
+      pnpmCommand(),
+      ["pack", "--pack-destination", artifactRoot],
+      packageRoot,
+      30_000
+    );
+    const tarballName = `${manifest.name
+      .replace(/^@/u, "")
+      .replaceAll("/", "-")}-${manifest.version}.tgz`;
+    tarballs.set(manifest.name, join(artifactRoot, tarballName));
+  }
+
+  const cliTarball = requiredTarball(tarballs, "@reproatlas/cli");
+  const installManifest = {
+    name: "reproatlas-installed-cli-proof",
+    version: "0.0.0",
+    private: true,
+    dependencies: {
+      "@reproatlas/cli": fileDependency(cliTarball)
+    },
+    pnpm: {
+      overrides: {
+        "@reproatlas/adapter-sdk": fileDependency(
+          requiredTarball(tarballs, "@reproatlas/adapter-sdk")
+        ),
+        "@reproatlas/contracts": fileDependency(
+          requiredTarball(tarballs, "@reproatlas/contracts")
+        ),
+        "@reproatlas/core": fileDependency(
+          requiredTarball(tarballs, "@reproatlas/core")
+        )
+      }
+    }
+  };
+  await writeFile(
+    join(toolRoot, "package.json"),
+    `${JSON.stringify(installManifest, null, 2)}\n`,
+    "utf8"
+  );
+  await runProcess(pnpmCommand(), ["install", "--offline"], toolRoot, 60_000);
+
+  const binary = join(
+    toolRoot,
+    "node_modules",
+    ".bin",
+    process.platform === "win32" ? "reproatlas.cmd" : "reproatlas"
+  );
+  await requireBuiltArtifact(binary, "installed ReproAtlas bin shim");
+  return binary;
+}
+
+function requiredTarball(tarballs, name) {
+  const path = tarballs.get(name);
+  if (path === undefined) throw new Error("Expected packed workspace package.");
+  return path;
+}
+
+function fileDependency(path) {
+  return `file:${path.replaceAll("\\", "/")}`;
+}
+
+function pnpmCommand() {
+  return process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 }
 
 async function requireBuiltArtifact(path, label) {
@@ -158,19 +256,45 @@ function waitForOrigin(child) {
   });
 }
 
-function runNode(arguments_) {
+function runCli(executable, arguments_) {
+  return runCaptured(
+    executable,
+    arguments_,
+    repositoryRoot,
+    cliEnvironment(),
+    15_000
+  );
+}
+
+async function runProcess(executable, arguments_, cwd, timeoutMs) {
+  const result = await runCaptured(
+    executable,
+    arguments_,
+    cwd,
+    { ...process.env, CI: "true", NO_COLOR: "1" },
+    timeoutMs
+  );
+  if (result.code !== 0) {
+    throw new Error(
+      `Release proof command failed with code ${String(result.code)}: ${result.stderr.trim()}`
+    );
+  }
+  return result;
+}
+
+function runCaptured(executable, arguments_, cwd, env, timeoutMs) {
   return new Promise((resolveCommand, rejectCommand) => {
-    const child = spawn(process.execPath, arguments_, {
-      cwd: repositoryRoot,
-      env: { HOME: tmpdir(), NO_COLOR: "1", PATH: process.env.PATH ?? "" },
+    const child = spawn(executable, arguments_, {
+      cwd,
+      env,
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stdout = "";
     let stderr = "";
     const timeout = setTimeout(() => {
       child.kill("SIGKILL");
-      rejectCommand(new Error("CLI integration command timed out."));
-    }, 15_000);
+      rejectCommand(new Error("Release proof command timed out."));
+    }, timeoutMs);
 
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
@@ -189,6 +313,23 @@ function runNode(arguments_) {
       resolveCommand({ code, signal, stderr, stdout });
     });
   });
+}
+
+function cliEnvironment() {
+  const names = [
+    "COMSPEC",
+    "PATH",
+    "PATHEXT",
+    "SystemRoot",
+    "TEMP",
+    "TMP",
+    "USERPROFILE"
+  ];
+  const env = { HOME: tmpdir(), NO_COLOR: "1" };
+  for (const name of names) {
+    if (process.env[name] !== undefined) env[name] = process.env[name];
+  }
+  return env;
 }
 
 function commandFailure(command, result) {
