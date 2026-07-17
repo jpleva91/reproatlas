@@ -1,0 +1,25 @@
+{
+  "name": "@reproatlas/graph-sqlite",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": ["dist"],
+  "types": "./dist/spike.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/spike.d.ts",
+      "import": "./dist/spike.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "better-sqlite3": "12.11.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "7.6.13"
+  }
+}
