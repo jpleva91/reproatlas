@@ -176,22 +176,22 @@ packages:
     os: [win32]
 
   '@reproatlas/adapter-sdk@file:reproatlas-adapter-sdk-0.0.0.tgz':
-    resolution: {integrity: sha512-xBTiMTPbpPzmKimHiS8hWAIHw5y+J6k0OW/ujdn4I7oNkYXuYKjwpTylYX6JWUCpODc+wAyDYgAVp7FdJ+A+/A==, tarball: file:reproatlas-adapter-sdk-0.0.0.tgz}
+    resolution: {tarball: file:reproatlas-adapter-sdk-0.0.0.tgz}
     version: 0.0.0
 
   '@reproatlas/cli@file:reproatlas-cli-0.0.0.tgz':
-    resolution: {integrity: sha512-xRYLLn+H5E04Oar15T8P0MGO0aVNGlnlt+q5sEtGgplQcW8IatRWBndxdh1McAd2jIB+9QCV8oh8TtsFD7W1iQ==, tarball: file:reproatlas-cli-0.0.0.tgz}
+    resolution: {tarball: file:reproatlas-cli-0.0.0.tgz}
     version: 0.0.0
     engines: {node: '>=20.9.0'}
     os: [darwin, linux]
     hasBin: true
 
   '@reproatlas/contracts@file:reproatlas-contracts-0.0.0.tgz':
-    resolution: {integrity: sha512-BB0nC4LUOKIWaCU2/+tO00Ohmpv9o7BSlX+JxDyrT0ZlWulr8w0fvVafjl+Jirzui0CSiDvpdOU2FX9rWxQLGQ==, tarball: file:reproatlas-contracts-0.0.0.tgz}
+    resolution: {tarball: file:reproatlas-contracts-0.0.0.tgz}
     version: 0.0.0
 
   '@reproatlas/core@file:reproatlas-core-0.0.0.tgz':
-    resolution: {integrity: sha512-Ds9QwQhBIl21l69vpW4MfU4qZKvLTswLbzIVjctoVC2SKcWnvQGGwhOCp6PSI/oUwLPe88PnBelhZceNKtb0jQ==, tarball: file:reproatlas-core-0.0.0.tgz}
+    resolution: {tarball: file:reproatlas-core-0.0.0.tgz}
     version: 0.0.0
 
   esbuild@0.28.1:
