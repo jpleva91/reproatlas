@@ -112,7 +112,7 @@ export const ActionSchema = z
 
 export type Action = z.infer<typeof ActionSchema>;
 
-const GraphNodeSchema = z
+export const GraphNodeSchema = z
   .object({
     stateId: StateIdSchema,
     url: z.string().url(),
@@ -136,7 +136,9 @@ const GraphNodeSchema = z
   })
   .strict();
 
-const GraphEdgeSchema = z
+export type GraphNode = z.infer<typeof GraphNodeSchema>;
+
+export const GraphEdgeSchema = z
   .object({
     edgeId: EdgeIdSchema,
     sourceStateId: StateIdSchema,
@@ -154,7 +156,9 @@ const GraphEdgeSchema = z
   })
   .strict();
 
-const ResidualCandidateSchema = z
+export type GraphEdge = z.infer<typeof GraphEdgeSchema>;
+
+export const ResidualCandidateSchema = z
   .object({
     residualId: prefixedHashSchema("residual", "Residual candidate ID"),
     stateId: StateIdSchema,
@@ -172,6 +176,8 @@ const ResidualCandidateSchema = z
     evidence: z.array(EvidenceReferenceSchema)
   })
   .strict();
+
+export type ResidualCandidate = z.infer<typeof ResidualCandidateSchema>;
 
 export const EvidenceGraphSchema = z
   .object({

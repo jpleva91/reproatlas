@@ -12,6 +12,9 @@ import {
   FindingSchema,
   FlowOccurrenceSchema,
   FlowSignatureSchema,
+  GraphEdgeSchema,
+  GraphNodeSchema,
+  ResidualCandidateSchema,
   RunManifestSchema,
   SurfaceIrSchema
 } from "../src/index.js";
@@ -285,6 +288,18 @@ describe("versioned public artifact schemas", () => {
 });
 
 describe("contract-specific invariants", () => {
+  it("exports row-level graph validators for storage boundaries", () => {
+    expect(GraphNodeSchema.parse(evidenceGraph.nodes[0])).toEqual(
+      evidenceGraph.nodes[0]
+    );
+    expect(GraphEdgeSchema.parse(evidenceGraph.edges[0])).toEqual(
+      evidenceGraph.edges[0]
+    );
+    expect(
+      ResidualCandidateSchema.parse(evidenceGraph.residualCandidates[0])
+    ).toEqual(evidenceGraph.residualCandidates[0]);
+  });
+
   it("rejects malformed lowercase sha256 evidence digests", () => {
     for (const digest of ["abc", "A".repeat(64), `sha256:${SHA_A}`]) {
       const issues = issueSnapshot(
