@@ -606,16 +606,15 @@ export class ResumeRepository {
             throw new ResumeConflictError("frontier entry", entry.frontierId);
           }
           if (
-            existing.status === "pending" &&
-            existing.attempt === 0 &&
             candidatePathPrecedes(entry, existing)
           ) {
+            // An issued claim is an immutable occurrence; the persisted row is
+            // the canonical candidate and may still converge on a better path.
             const result = this.#database
               .prepare(
                 `UPDATE frontier_entries
                  SET depth = ?, entry_json = ?, content_hash = ?
-                 WHERE run_id = ? AND frontier_id = ?
-                   AND status = 'pending' AND attempt = 0`
+                 WHERE run_id = ? AND frontier_id = ?`
               )
               .run(
                 entry.depth,

@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   GraphRepository,
+  GraphMigrationIntegrityError,
   ResumeConflictError,
   ResumeIntegrityError,
   ResumeRepository,
@@ -175,6 +176,42 @@ async function seedRun(path: string) {
   return input;
 }
 
+function insertLegacyFrontier(
+  database: Database.Database,
+  candidate: EnqueueFrontierInput,
+  lease: {
+    readonly status?: "completed" | "leased" | "pending";
+    readonly attempt?: number;
+    readonly owner?: string | null;
+    readonly token?: string | null;
+    readonly expiresAtMs?: number | null;
+  } = {}
+): string {
+  const frontierId = `frontier_${sha256(stableJson(candidate))}`;
+  const json = stableJson({ frontierId, ...candidate });
+  database
+    .prepare(
+      `INSERT INTO frontier_entries
+        (run_id, frontier_id, state_id, depth, entry_json, content_hash,
+         status, attempt, lease_owner, lease_token, lease_expires_at_ms)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      candidate.runId,
+      frontierId,
+      candidate.stateId,
+      candidate.depth,
+      json,
+      sha256(json),
+      lease.status ?? "pending",
+      lease.attempt ?? 0,
+      lease.owner ?? null,
+      lease.token ?? null,
+      lease.expiresAtMs ?? null
+    );
+  return frontierId;
+}
+
 afterEach(async () => {
   await Promise.all(
     temporaryDirectories.splice(0).map((directory) =>
@@ -248,6 +285,167 @@ describe("finding signatures", () => {
 });
 
 describe("ResumeRepository", () => {
+  it("migrates and deduplicates legacy path-bound frontier identities", async () => {
+    const path = await databasePath();
+    const input = await seedRun(path);
+    const candidateAction = action(SHA_D);
+    const legacyCandidates = [
+      {
+        runId: input.runManifest.runId,
+        stateId: input.node.stateId,
+        depth: 1,
+        action: candidateAction,
+        pathEdgeIds: [input.edge.edgeId]
+      },
+      {
+        runId: input.runManifest.runId,
+        stateId: input.node.stateId,
+        depth: 0,
+        action: candidateAction,
+        pathEdgeIds: []
+      }
+    ];
+    const database = new Database(path);
+    try {
+      database
+        .prepare("DELETE FROM schema_migrations WHERE version > 3")
+        .run();
+      for (const candidate of legacyCandidates) {
+        insertLegacyFrontier(database, candidate);
+      }
+    } finally {
+      database.close();
+    }
+
+    const migrated = new ResumeRepository(path);
+    try {
+      const expectedId = `frontier_${sha256(
+        stableJson({
+          runId: input.runManifest.runId,
+          stateId: input.node.stateId,
+          action: candidateAction
+        })
+      )}`;
+      expect(migrated.listFrontier(input.runManifest.runId)).toEqual([
+        expect.objectContaining({
+          frontierId: expectedId,
+          depth: 0,
+          pathEdgeIds: [],
+          status: "pending"
+        })
+      ]);
+    } finally {
+      migrated.close();
+    }
+
+    const verified = new Database(path, { readonly: true });
+    try {
+      expect(
+        verified
+          .prepare("SELECT version FROM schema_migrations ORDER BY version")
+          .pluck()
+          .all()
+      ).toEqual([1, 2, 3, 4]);
+      expect(
+        verified.prepare("SELECT count(*) FROM frontier_entries").pluck().get()
+      ).toBe(1);
+    } finally {
+      verified.close();
+    }
+  });
+
+  it("refuses to migrate a legacy frontier while a lease is outstanding", async () => {
+    const path = await databasePath();
+    const input = await seedRun(path);
+    const database = new Database(path);
+    try {
+      database
+        .prepare("DELETE FROM schema_migrations WHERE version > 3")
+        .run();
+      insertLegacyFrontier(
+        database,
+        {
+          runId: input.runManifest.runId,
+          stateId: input.node.stateId,
+          depth: 1,
+          action: action(SHA_D),
+          pathEdgeIds: [input.edge.edgeId]
+        },
+        {
+          status: "leased",
+          attempt: 1,
+          owner: "version-3-worker",
+          token: `lease_${SHA_B}`,
+          expiresAtMs: 10_000
+        }
+      );
+    } finally {
+      database.close();
+    }
+
+    expect(() => new ResumeRepository(path)).toThrowError(
+      GraphMigrationIntegrityError
+    );
+    const unchanged = new Database(path, { readonly: true });
+    try {
+      expect(
+        unchanged
+          .prepare("SELECT version FROM schema_migrations ORDER BY version")
+          .pluck()
+          .all()
+      ).toEqual([1, 2, 3]);
+      expect(
+        unchanged.prepare("SELECT status FROM frontier_entries").pluck().get()
+      ).toBe("leased");
+    } finally {
+      unchanged.close();
+    }
+  });
+
+  it("refuses to launder corrupt legacy lease metadata", async () => {
+    const path = await databasePath();
+    const input = await seedRun(path);
+    const database = new Database(path);
+    try {
+      database
+        .prepare("DELETE FROM schema_migrations WHERE version > 3")
+        .run();
+      insertLegacyFrontier(database, {
+        runId: input.runManifest.runId,
+        stateId: input.node.stateId,
+        depth: 0,
+        action: action(SHA_D),
+        pathEdgeIds: []
+      });
+      database
+        .prepare("UPDATE frontier_entries SET lease_token = ?")
+        .run("corrupt-lease-token");
+    } finally {
+      database.close();
+    }
+
+    expect(() => new ResumeRepository(path)).toThrowError(
+      GraphMigrationIntegrityError
+    );
+    const unchanged = new Database(path, { readonly: true });
+    try {
+      expect(
+        unchanged
+          .prepare("SELECT version FROM schema_migrations ORDER BY version")
+          .pluck()
+          .all()
+      ).toEqual([1, 2, 3]);
+      expect(
+        unchanged
+          .prepare("SELECT lease_token FROM frontier_entries")
+          .pluck()
+          .get()
+      ).toBe("corrupt-lease-token");
+    } finally {
+      unchanged.close();
+    }
+  });
+
   it("deduplicates semantic work across converging replay paths", async () => {
     const path = await databasePath();
     const input = await seedRun(path);
@@ -261,6 +459,13 @@ describe("ResumeRepository", () => {
         action: candidateAction,
         pathEdgeIds: [input.edge.edgeId]
       });
+      const inFlight = resume.claimNext({
+        runId: input.runManifest.runId,
+        workerId: "worker-with-longer-path",
+        nowMs: 100,
+        leaseMs: 1_000
+      });
+      if (inFlight === null) throw new Error("Expected a frontier claim");
       const atStart = resume.enqueue({
         runId: input.runManifest.runId,
         stateId: input.node.stateId,
@@ -283,7 +488,21 @@ describe("ResumeRepository", () => {
         expect.objectContaining({
           frontierId: viaLoop,
           depth: 0,
-          pathEdgeIds: []
+          pathEdgeIds: [],
+          status: "leased"
+        })
+      ]);
+      resume.completeClaim({
+        runId: input.runManifest.runId,
+        frontierId: viaLoop,
+        leaseToken: inFlight.leaseToken
+      });
+      expect(resume.listFrontier(input.runManifest.runId)).toEqual([
+        expect.objectContaining({
+          frontierId: viaLoop,
+          depth: 0,
+          pathEdgeIds: [],
+          status: "completed"
         })
       ]);
     } finally {
