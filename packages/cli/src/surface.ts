@@ -21,6 +21,9 @@ import {
   type CliDependencies
 } from "./runtime.js";
 
+const SECRET_ENVIRONMENT_NAME_PATTERN =
+  /(?:API_?KEY|ACCESS_?KEY|AUTH(?:ORIZATION)?|COOKIE|CREDENTIALS?|DATABASE_URL|DB_URL|MYSQL_PWD|PASS(?:WORD|WD)?|PGPASSWORD|PRIVATE_KEY|SECRET|SESSION|TOKEN)/iu;
+
 export interface SurfaceOptions {
   readonly root: string;
 }
@@ -31,6 +34,10 @@ export async function discoverProjectSurface(
 ): Promise<SurfaceMergeResult> {
   const root = resolve(options.root);
   const config = await loadProjectConfig(root);
+  const secretValues = environmentSecretValues(
+    dependencies.environment,
+    config.db === undefined ? [] : [config.db.url.env]
+  );
   const adapters = adapterRegistry(
     createConfigStartAdapter(config),
     dependencies.availableAdapters ?? []
@@ -78,7 +85,11 @@ export async function discoverProjectSurface(
     }
     fragments.push({
       adapterId: result.adapterId,
-      fragment: sanitizeAdapterFragment(result.fragment)
+      fragment: sanitizeAdapterFragment(
+        result.fragment,
+        result.adapterId,
+        secretValues
+      )
     });
   }
 
@@ -105,7 +116,19 @@ export async function discoverProjectSurface(
   }
 }
 
-function sanitizeAdapterFragment(fragment: SurfaceFragment): SurfaceFragment {
+function sanitizeAdapterFragment(
+  fragment: SurfaceFragment,
+  adapterId: string,
+  secretValues: readonly string[]
+): SurfaceFragment {
+  if (containsSecret(fragment.claims, secretValues)) {
+    throw adapterError(
+      "ADAPTER_SECRET_EXPOSURE",
+      adapterId,
+      "The configured adapter exposed secret material in a static claim."
+    );
+  }
+
   return Object.freeze({
     claims: fragment.claims,
     diagnostics: Object.freeze(
@@ -120,6 +143,50 @@ function sanitizeAdapterFragment(fragment: SurfaceFragment): SurfaceFragment {
       )
     )
   });
+}
+
+function environmentSecretValues(
+  environment: CliDependencies["environment"],
+  configuredNames: readonly string[]
+): readonly string[] {
+  const explicitNames = new Set(configuredNames);
+  const values = new Set<string>();
+
+  for (const [name, value] of Object.entries(environment)) {
+    if (
+      value !== undefined &&
+      value.length > 0 &&
+      (explicitNames.has(name) || SECRET_ENVIRONMENT_NAME_PATTERN.test(name))
+    ) {
+      values.add(value);
+    }
+  }
+
+  return Object.freeze(
+    [...values].sort(
+      (left, right) => right.length - left.length || compareText(left, right)
+    )
+  );
+}
+
+function containsSecret(
+  value: unknown,
+  secretValues: readonly string[]
+): boolean {
+  if (typeof value === "string") {
+    return secretValues.some((secret) => value.includes(secret));
+  }
+  if (Array.isArray(value)) {
+    return value.some((entry) => containsSecret(entry, secretValues));
+  }
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  return Object.entries(value).some(
+    ([key, entry]) =>
+      containsSecret(key, secretValues) || containsSecret(entry, secretValues)
+  );
 }
 
 function adapterRegistry(

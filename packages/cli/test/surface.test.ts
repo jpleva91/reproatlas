@@ -204,6 +204,32 @@ describe("reproatlas surface", () => {
     ]);
   });
 
+  it("rejects adapter claims containing configured environment secrets before hashing or output", async () => {
+    const root = await fixtureRoot();
+    await writeConfig(root, {
+      adapters: ["leaking-adapter"],
+      baseUrl: "http://localhost:4310",
+      start: ["/"]
+    });
+    const leakingClaim = routeClaim("c", "/leak");
+    leakingClaim.source.adapterId = "leaking-adapter";
+    leakingClaim.attributes.authorization = `Bearer ${SECRET_CANARY}`;
+    const invocation = harness(root, {
+      availableAdapters: [staticAdapter("leaking-adapter", leakingClaim)],
+      environment: { API_TOKEN: SECRET_CANARY }
+    });
+
+    expect(await runCli(["surface"], invocation.dependencies)).toBe(3);
+    expect(invocation.stdout).toEqual([]);
+    const error = invocation.stderr[0] ?? "";
+    expect(JSON.parse(error)).toEqual({
+      adapterId: "leaking-adapter",
+      classification: "infrastructure",
+      code: "ADAPTER_SECRET_EXPOSURE"
+    });
+    expect(error).not.toContain(SECRET_CANARY);
+  });
+
   it("merges adapter fragments independently of configured order", async () => {
     const firstRoot = await fixtureRoot();
     const secondRoot = await fixtureRoot();
@@ -337,6 +363,7 @@ function staticAdapter(
 interface HarnessOverrides {
   readonly adapterTimeoutMs?: number;
   readonly availableAdapters?: readonly CapabilityAdapter[];
+  readonly environment?: CliDependencies["environment"];
 }
 
 function harness(root: string, overrides: HarnessOverrides = {}) {
@@ -344,7 +371,7 @@ function harness(root: string, overrides: HarnessOverrides = {}) {
   const stderr: string[] = [];
   const dependencies: CliDependencies = {
     cwd: root,
-    environment: {},
+    environment: overrides.environment ?? {},
     fetch: async () => new Response(null, { status: 200 }),
     nodeVersion: "20.19.0",
     stderr: (line) => stderr.push(line),
