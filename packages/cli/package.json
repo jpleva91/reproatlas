@@ -1,7 +1,9 @@
 {
   "name": "@reproatlas/cli",
   "version": "0.0.0",
+  "description": "Deterministic, evidence-backed QA discovery for full-stack web applications",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "files": ["dist"],
   "bin": {
@@ -17,7 +19,24 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "prepack": "pnpm --filter @reproatlas/cli... build",
     "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jpleva91/reproatlas.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/jpleva91/reproatlas#readme",
+  "bugs": {
+    "url": "https://github.com/jpleva91/reproatlas/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "dependencies": {
     "@reproatlas/adapter-sdk": "workspace:*",
