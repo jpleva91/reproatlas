@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "files": ["dist"],
-  "types": "./dist/spike.d.ts",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/spike.d.ts",
-      "import": "./dist/spike.js"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -17,6 +17,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@reproatlas/contracts": "workspace:*",
+    "@reproatlas/core": "workspace:*",
     "better-sqlite3": "12.11.1"
   },
   "devDependencies": {
