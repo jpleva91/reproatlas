@@ -36,11 +36,31 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@types/node@20.19.43)(vite@8.1.5(@types/node@20.19.43)(esbuild@0.28.1)(tsx@4.23.1))
 
+  apps/bug-zoo: {}
+
   packages/adapter-sdk:
     dependencies:
       '@reproatlas/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@reproatlas/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/cli:
+    dependencies:
+      '@reproatlas/adapter-sdk':
+        specifier: workspace:*
+        version: link:../adapter-sdk
+      '@reproatlas/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@reproatlas/core':
+        specifier: workspace:*
+        version: link:../core
+      tsx:
+        specifier: 4.23.1
+        version: 4.23.1
 
   packages/contracts:
     dependencies:
