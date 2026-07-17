@@ -102,6 +102,21 @@ export const FindingSchema = z
       .regex(/^baseline_[0-9a-f]{64}$/)
       .nullable()
   })
-  .strict();
+  .strict()
+  .superRefine((finding, context) => {
+    if (
+      finding.gating &&
+      (finding.replay.status !== "verified" ||
+        finding.replay.attempts < 3 ||
+        finding.replay.successfulAttempts !== finding.replay.attempts)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["gating"],
+        message:
+          "A gating finding requires a verified replay with at least three successful attempts and no failures."
+      });
+    }
+  });
 
 export type Finding = z.infer<typeof FindingSchema>;

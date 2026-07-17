@@ -362,6 +362,7 @@ describe("contract-specific invariants", () => {
   it("represents run-level findings without inventing an actor, edge, or flow", () => {
     const runLevelFinding = {
       ...finding,
+      gating: false,
       actorId: null,
       flowOccurrenceId: null,
       edgeIds: [],
@@ -388,6 +389,22 @@ describe("contract-specific invariants", () => {
         }
       }).success
     ).toBe(false);
+  });
+
+  it("requires a verified 3/3-or-better replay before a finding can gate", () => {
+    for (const replay of [
+      { ...finding.replay, status: "pending" },
+      { ...finding.replay, attempts: 2, successfulAttempts: 2 },
+      { ...finding.replay, attempts: 3, successfulAttempts: 2 }
+    ]) {
+      expect(
+        FindingSchema.safeParse({
+          ...finding,
+          gating: true,
+          replay
+        }).success
+      ).toBe(false);
+    }
   });
 });
 
