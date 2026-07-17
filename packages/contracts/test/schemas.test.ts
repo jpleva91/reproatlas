@@ -29,6 +29,7 @@ function evidenceReference(digest = SHA_A): Record<string, unknown> {
   return {
     schemaVersion: 1,
     artifactType: "evidence-reference",
+    algorithm: "sha256",
     digest,
     mediaType: "application/json",
     byteLength: 42,

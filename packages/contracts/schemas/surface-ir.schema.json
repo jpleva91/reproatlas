@@ -105,6 +105,10 @@
                 "items": {
                   "additionalProperties": false,
                   "properties": {
+                    "algorithm": {
+                      "const": "sha256",
+                      "type": "string"
+                    },
                     "artifactType": {
                       "const": "evidence-reference",
                       "type": "string"
@@ -134,6 +138,7 @@
                   "required": [
                     "schemaVersion",
                     "artifactType",
+                    "algorithm",
                     "digest",
                     "mediaType",
                     "byteLength",

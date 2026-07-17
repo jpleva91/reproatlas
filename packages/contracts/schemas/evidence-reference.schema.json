@@ -3,6 +3,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "algorithm": {
+      "const": "sha256",
+      "type": "string"
+    },
     "artifactType": {
       "const": "evidence-reference",
       "type": "string"
@@ -32,6 +36,7 @@
   "required": [
     "schemaVersion",
     "artifactType",
+    "algorithm",
     "digest",
     "mediaType",
     "byteLength",

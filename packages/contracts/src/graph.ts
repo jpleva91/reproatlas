@@ -59,6 +59,7 @@ export const EvidenceReferenceSchema = z
   .object({
     schemaVersion: SchemaVersionSchema,
     artifactType: z.literal("evidence-reference"),
+    algorithm: z.literal("sha256"),
     digest: Sha256DigestSchema,
     mediaType: z.string().min(1),
     byteLength: z.number().int().nonnegative(),
