@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -39,6 +39,21 @@ async function makePackage(
 }
 
 describe("package convention validator", () => {
+  it("builds dependency dist outputs before cross-package checks", async () => {
+    const manifest = JSON.parse(
+      await readFile(new URL("../package.json", import.meta.url), "utf8")
+    ) as { scripts: { check: string } };
+    const stages = manifest.scripts.check.split(" && ");
+
+    expect(stages.indexOf("pnpm build")).toBeGreaterThanOrEqual(0);
+    expect(stages.indexOf("pnpm build")).toBeLessThan(
+      stages.indexOf("pnpm typecheck")
+    );
+    expect(stages.indexOf("pnpm build")).toBeLessThan(
+      stages.indexOf("pnpm test")
+    );
+  });
+
   it("accepts a conforming ESM TypeScript package", async () => {
     const root = await makePackage({
       name: "@reproatlas/example",

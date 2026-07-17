@@ -26,7 +26,7 @@
     "benchmark:readybench:score": "tsx scripts/run-benchmark.ts readybench:score",
     "benchmark:readybench:scorer-contract": "tsx scripts/run-benchmark.ts readybench:scorer-contract",
     "build": "pnpm -r --if-present build",
-    "check": "pnpm validate:packages && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "check": "pnpm validate:packages && pnpm lint && pnpm build && pnpm typecheck && pnpm test",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run --config vitest.workspace.ts --passWithNoTests",
     "typecheck": "tsc --noEmit -p tsconfig.base.json",
