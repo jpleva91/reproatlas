@@ -34,7 +34,7 @@ The verified clean-checkout run produced:
 
 - 7 validated workspace packages
 - 16 passing test files
-- 166 passing tests
+- 169 passing tests
 - `{"fixture":"bug-zoo","status":"healthy"}` from the packed-install
   integration
 - no lockfile or tracked-source changes
@@ -56,6 +56,9 @@ are not yet implemented or verified there.
   recovered without duplicate states, edges, frontier entries, or findings.
 - Frontier identity is semantic (`run + state + action`); replay paths must
   match depth, remain connected, and terminate at the candidate state.
+- The version-3 frontier format migrates transactionally to semantic IDs,
+  deduplicates converging work, and fails closed if an old worker still owns a
+  lease or lease metadata is corrupt.
 - Finding identity includes the actor, oracle, message signature, and route.
 - Infrastructure and unavailable-command failures use exit code `3`.
 
