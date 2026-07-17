@@ -67,6 +67,7 @@
           },
           "kind": {
             "enum": [
+              "workspace",
               "route",
               "api",
               "actor",

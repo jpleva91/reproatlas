@@ -26,6 +26,7 @@ export const SurfaceClaimSchema = z
         "Surface ID must be surface_ followed by 64 lowercase hexadecimal characters."
       ),
     kind: z.enum([
+      "workspace",
       "route",
       "api",
       "actor",
