@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,9 +14,13 @@ concurrency:
 
 jobs:
   verify:
-    name: M0 verification
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    name: M0 verification (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
 
     steps:
       - name: Check out source
