@@ -7,6 +7,7 @@ import {
   mkdtemp,
   readFile,
   rm,
+  symlink,
   writeFile
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -38,8 +39,11 @@ try {
       recursive: true
     })
   ]);
+  const serverEntrypoint = join(isolatedRoot, "dist/server.js");
+  const serverAlias = join(isolatedRoot, "server-entry.js");
+  await symlink(serverEntrypoint, serverAlias);
 
-  serverProcess = spawn(process.execPath, [join(isolatedRoot, "dist/server.js")], {
+  serverProcess = spawn(process.execPath, [serverAlias], {
     cwd: isolatedRoot,
     env: { NODE_ENV: "test", PORT: "0" },
     stdio: ["ignore", "pipe", "pipe"]
@@ -161,7 +165,12 @@ async function installPackedCli() {
     `${JSON.stringify(installManifest, null, 2)}\n`,
     "utf8"
   );
-  await runProcess(pnpmCommand(), ["install", "--offline"], toolRoot, 60_000);
+  await runProcess(
+    pnpmCommand(),
+    ["install", "--prefer-offline", "--frozen-lockfile=false"],
+    toolRoot,
+    60_000
+  );
 
   const binary = join(
     toolRoot,
@@ -275,8 +284,11 @@ async function runProcess(executable, arguments_, cwd, timeoutMs) {
     timeoutMs
   );
   if (result.code !== 0) {
+    const detail = /\bERR_PNPM_[A-Z0-9_]+\b/u.exec(
+      `${result.stderr}\n${result.stdout}`
+    )?.[0] ?? "COMMAND_FAILED";
     throw new Error(
-      `Release proof command failed with code ${String(result.code)}: ${result.stderr.trim()}`
+      `Release proof command failed with code ${String(result.code)}: ${detail}`
     );
   }
   return result;

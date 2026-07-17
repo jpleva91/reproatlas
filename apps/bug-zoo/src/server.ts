@@ -4,6 +4,7 @@ import {
   type Server,
   type ServerResponse
 } from "node:http";
+import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const BUG_ZOO_HOST = "127.0.0.1" as const;
@@ -182,7 +183,7 @@ async function runEntrypoint(): Promise<void> {
 const entrypoint = process.argv[1];
 if (
   entrypoint !== undefined &&
-  import.meta.url === pathToFileURL(entrypoint).href
+  import.meta.url === pathToFileURL(realpathSync(entrypoint)).href
 ) {
   await runEntrypoint();
 }
