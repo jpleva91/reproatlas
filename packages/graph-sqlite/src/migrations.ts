@@ -99,6 +99,60 @@ export const GRAPH_MIGRATIONS: readonly GraphMigration[] = Object.freeze([
       CREATE INDEX residual_candidates_by_state
         ON residual_candidates(run_id, state_id, residual_id);
     `
+  }),
+  Object.freeze({
+    version: 3,
+    name: "create_resume_frontier",
+    sql: `
+      CREATE TABLE frontier_entries (
+        run_id TEXT NOT NULL,
+        frontier_id TEXT NOT NULL,
+        state_id TEXT NOT NULL,
+        depth INTEGER NOT NULL CHECK (depth >= 0),
+        entry_json TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending'
+          CHECK (status IN ('pending', 'leased', 'completed')),
+        attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),
+        lease_owner TEXT,
+        lease_token TEXT,
+        lease_expires_at_ms INTEGER
+          CHECK (lease_expires_at_ms IS NULL OR lease_expires_at_ms >= 0),
+        PRIMARY KEY (run_id, frontier_id),
+        FOREIGN KEY (run_id)
+          REFERENCES run_manifests(run_id)
+          ON DELETE CASCADE,
+        FOREIGN KEY (run_id, state_id)
+          REFERENCES graph_nodes(run_id, state_id),
+        CHECK (
+          (status = 'leased'
+            AND lease_owner IS NOT NULL
+            AND lease_token IS NOT NULL
+            AND lease_expires_at_ms IS NOT NULL)
+          OR
+          (status IN ('pending', 'completed')
+            AND lease_owner IS NULL
+            AND lease_expires_at_ms IS NULL)
+        )
+      ) WITHOUT ROWID;
+
+      CREATE TABLE checkpoint_manifests (
+        run_id TEXT NOT NULL,
+        checkpoint_id TEXT NOT NULL,
+        manifest_json TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        PRIMARY KEY (run_id, checkpoint_id),
+        FOREIGN KEY (run_id)
+          REFERENCES run_manifests(run_id)
+          ON DELETE CASCADE
+      ) WITHOUT ROWID;
+
+      CREATE INDEX frontier_entries_bfs
+        ON frontier_entries(run_id, status, depth, frontier_id);
+      CREATE INDEX frontier_entries_expired_leases
+        ON frontier_entries(run_id, lease_expires_at_ms, frontier_id)
+        WHERE status = 'leased';
+    `
   })
 ]);
 

@@ -230,7 +230,9 @@ describe("graph SQLite migrations", () => {
         .pluck()
         .all();
       expect(tables).toEqual([
+        "checkpoint_manifests",
         "findings",
+        "frontier_entries",
         "graph_edges",
         "graph_nodes",
         "residual_candidates",
